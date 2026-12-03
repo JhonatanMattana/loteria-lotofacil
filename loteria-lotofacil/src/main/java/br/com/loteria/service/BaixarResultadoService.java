@@ -1,5 +1,6 @@
 package br.com.loteria.service;
 
+import java.util.List;
 import java.util.Optional;
 
 import javax.ejb.EJB;
@@ -50,6 +51,17 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 			String message = String.format("Sorteio da %s, número %d, não está disponível!", modalidade, numeroConcurso);
 			return new VerificarSorteioSiteDTO(message);
 		}
+	}
+
+	@Override
+	public List<Short> buscarConcursosSalvosNaFaixa(Short numeroInicial, Short numeroFinal) {
+		if (numeroInicial == null || numeroFinal == null || numeroInicial < 1 || numeroFinal < numeroInicial) {
+			throw new LoteriaException("A faixa de concursos informada é inválida.", HttpErrorStatusEnum.BAD_REQUEST);
+		}
+		if (numeroFinal - numeroInicial + 1 > 100) {
+			throw new LoteriaException("A faixa deve conter no máximo 100 concursos.", HttpErrorStatusEnum.BAD_REQUEST);
+		}
+		return concursoService.buscarNumerosSalvosNaFaixa(numeroInicial, numeroFinal);
 	}
 	
 	@Override

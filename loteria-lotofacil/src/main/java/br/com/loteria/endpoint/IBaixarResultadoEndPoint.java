@@ -47,6 +47,21 @@ public interface IBaixarResultadoEndPoint {
 			@QueryParam("numeroConcurso") @Valid @NotNull Integer numeroConcurso,
 			@ApiParam(value = "Modalidade concurso", required = true)
 			@QueryParam("modalidade") @Valid @NotBlank String modalidade);
+
+	@GET
+	@Secured
+	@Path("/concursos-salvos-na-faixa")
+	@ApiOperation(value = "Consulta concursos da Lotofácil salvos em uma faixa")
+	@ApiResponses(value = {
+			@ApiResponse(code = 200, message = "Concursos consultados com sucesso"),
+			@ApiResponse(code = 400, message = "Faixa de concursos inválida"),
+			@ApiResponse(code = 401, message = "Acesso não autorizado")
+	})
+	public Response buscarConcursosSalvosNaFaixa(
+			@ApiParam(value = "Número inicial da faixa", required = true)
+			@QueryParam("numeroInicial") @Valid @NotNull @Min(1) Short numeroInicial,
+			@ApiParam(value = "Número final da faixa", required = true)
+			@QueryParam("numeroFinal") @Valid @NotNull @Min(1) Short numeroFinal);
 	
 	@POST
 	@Secured

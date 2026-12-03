@@ -1,5 +1,6 @@
 package br.com.loteria.service;
 
+import java.util.List;
 import java.util.Optional;
 
 import javax.ejb.EJB;
@@ -26,6 +27,11 @@ public class ConcursoService implements ConcursoServiceLocal {
 	@Override
 	public Optional<ConcursoLotofacil> buscarPorNumeroConcurso(Short numeroConcurso) {		
 		return Optional.ofNullable(concursoRepository.buscarPorNumeroConcurso(numeroConcurso));
+	}
+
+	@Override
+	public List<Short> buscarNumerosSalvosNaFaixa(Short numeroInicial, Short numeroFinal) {
+		return concursoRepository.buscarNumerosSalvosNaFaixa(numeroInicial, numeroFinal);
 	}
 
 }

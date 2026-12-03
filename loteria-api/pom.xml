@@ -36,6 +36,12 @@
 			<artifactId>loteria-megasena</artifactId>
 			<version>${project.version}</version>
 		</dependency>
+
+		<dependency>
+			<groupId>br.com.loteria</groupId>
+			<artifactId>loteria-ia</artifactId>
+			<version>${project.version}</version>
+		</dependency>
 		
 		<dependency>
 			<groupId>javax</groupId>

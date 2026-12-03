@@ -10,7 +10,6 @@ import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
 import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -22,11 +21,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id", callSuper = false)
 @Entity
-@Table(name = "MUNICIPIOUFGANHADORLOTOFACIL", uniqueConstraints = {
-		@UniqueConstraint(
-				name = "UK_MUNICIPIO_GANHADOR_LOTOFACIL_POSICAO",
-				columnNames = {"ID_CONCURSOLOTOFACIL", "POSICAO"})
-})
+@Table(name = "MUNICIPIOUFGANHADORLOTOFACIL")
 public class MunicipioUFGanhadorLotofacil extends BaseEntity {
 
 	private static final long serialVersionUID = 1L;

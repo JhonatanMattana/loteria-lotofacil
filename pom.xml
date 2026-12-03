@@ -13,11 +13,13 @@
 			<module>loteria-security</module>
 			<module>loteria-lotofacil</module>
 			<module>loteria-megasena</module>
+			<module>loteria-ia</module>
 			<module>loteria-api</module>
 		</modules>
 
 		<properties>
 			<java.version>17</java.version>
+			<smile.version>3.1.0</smile.version>
 			<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 			<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		</properties>
@@ -106,6 +108,12 @@
 					<groupId>com.google.guava</groupId>
 					<artifactId>guava</artifactId>
 					<version>20.0</version>
+				</dependency>
+
+				<dependency>
+					<groupId>com.github.haifengl</groupId>
+					<artifactId>smile-core</artifactId>
+					<version>${smile.version}</version>
 				</dependency>
 				
 				<dependency>

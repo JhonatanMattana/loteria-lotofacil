@@ -1,5 +1,7 @@
 package br.com.loteria.repository;
 
+import java.util.List;
+
 import javax.ejb.Local;
 import javax.ejb.Stateless;
 import javax.persistence.EntityManager;
@@ -44,6 +46,18 @@ public class ConcursoLotofacilRepository implements ConcursoLotofacilRepositoryL
         } catch (NoResultException e) {
             return null;
         }
+	}
+
+	@Override
+	public List<Short> buscarNumerosSalvosNaFaixa(Short numeroInicial, Short numeroFinal) {
+		return entityManager.createQuery(
+				"SELECT c.numero FROM ConcursoLotofacil c " +
+				"WHERE c.numero BETWEEN :numeroInicial AND :numeroFinal " +
+				"ORDER BY c.numero",
+				Short.class)
+				.setParameter("numeroInicial", numeroInicial)
+				.setParameter("numeroFinal", numeroFinal)
+				.getResultList();
 	}
 	
 }

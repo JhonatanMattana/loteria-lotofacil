@@ -1,5 +1,7 @@
 package br.com.loteria.endpoint.impl;
 
+import java.util.List;
+
 import javax.ejb.EJB;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.Path;
@@ -32,6 +34,12 @@ public class BaixarResultadoEndPoint implements IBaixarResultadoEndPoint {
     public Response porNumeroConcurso(Integer numeroConcurso, String modalidade) {
 		BaixarResultadoDTO porNumeroConcurso = baixarResultadoService.porNumeroConcurso(numeroConcurso, modalidade);
 		return Response.ok(porNumeroConcurso).build();
+	}
+
+	@Override
+	public Response buscarConcursosSalvosNaFaixa(Short numeroInicial, Short numeroFinal) {
+		List<Short> concursos = baixarResultadoService.buscarConcursosSalvosNaFaixa(numeroInicial, numeroFinal);
+		return Response.ok(concursos).build();
 	}
 
 	@Override
