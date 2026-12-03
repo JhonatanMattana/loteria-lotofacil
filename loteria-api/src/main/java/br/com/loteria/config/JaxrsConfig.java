@@ -6,6 +6,7 @@ import java.util.Set;
 import javax.ws.rs.ApplicationPath;
 import javax.ws.rs.core.Application;
 
+import br.com.loteria.ia.endpoint.AnaliseEstatisticaLotofacilEndPoint;
 import br.com.loteria.endpoint.TesteEndPoint;
 import br.com.loteria.endpoint.impl.BaixarResultadoEndPoint;
 import br.com.loteria.endpoint.impl.DezenaSorteioLotofacilEndPoint;
@@ -32,7 +33,7 @@ public class JaxrsConfig extends Application {
         beanConfig.setSchemes(new String[]{"http", "https"});
         beanConfig.setHost("localhost:8080");
         beanConfig.setBasePath("/api");
-        beanConfig.setResourcePackage("br.com.loteria.endpoint,br.com.loteria.security.endpoint");
+        beanConfig.setResourcePackage("br.com.loteria.endpoint,br.com.loteria.security.endpoint,br.com.loteria.ia.endpoint");
         beanConfig.setDescription("Documentação da API Loteria");
         beanConfig.setScan(true);
 
@@ -52,6 +53,7 @@ public class JaxrsConfig extends Application {
         endpoints.add(SorteioLotofacilEndPointImpl.class);
         endpoints.add(AuthEndPointImpl.class);
         endpoints.add(UsuarioEndPointImpl.class);
+        endpoints.add(AnaliseEstatisticaLotofacilEndPoint.class);
         return endpoints;
     }
     
