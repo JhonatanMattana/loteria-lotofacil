@@ -1,5 +1,6 @@
 package br.com.loteria.dto;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,6 +20,20 @@ public class SorteioLotofacilDTO extends SorteioDTO {
 	private Long id;
 
 	private List<DezenaSorteioLotofacilDTO> dezenasLotofacil;
+
+	private Boolean teveGanhadorPremioPrincipal;
+
+	private BigDecimal valorArrecadado;
+
+	private BigDecimal valorEstimadoProximoConcurso;
+
+	private BigDecimal valorAcumuladoProximoConcurso;
+
+	private BigDecimal valorAcumuladoConcursoEspecial;
+
+	private List<ListaRateioPremioDTO> listaRateioPremio;
+
+	private List<MunicipioUFGanhadorDTO> listaMunicipioUFGanhadores;
 
 	public void addDezenasLotofacil(DezenaSorteioLotofacilDTO dezena) {
 		if (this.dezenasLotofacil == null) {

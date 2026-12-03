@@ -57,6 +57,8 @@ public class BaixarResultadoDTO implements Serializable {
 
 	private List<ListaRateioPremioDTO> listaRateioPremio;
 
+	private List<MunicipioUFGanhadorDTO> listaMunicipioUFGanhadores;
+
 	public Boolean getTeveGanhadorPremioPrincipal() {
 		if (listaRateioPremio == null) {
 			return acumulado ? Boolean.FALSE : Boolean.TRUE;

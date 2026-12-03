@@ -46,6 +46,10 @@ public class ConcursoLotofacil extends Concurso {
 	@OrderBy("faixa ASC")
 	private List<ListaRateioPremioLotofacil> listaRateioPremioLotofacil;
 
+	@OneToMany(mappedBy = "concursoLotofacil", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OrderBy("posicao ASC")
+	private List<MunicipioUFGanhadorLotofacil> listaMunicipioUFGanhadores;
+
 	@OneToOne(
 	    mappedBy = "concursoLotofacil",
 	    fetch = FetchType.LAZY,
@@ -61,5 +65,13 @@ public class ConcursoLotofacil extends Concurso {
 		}
 		rateioPremio.setConcursoLotofacil(this);
 		listaRateioPremioLotofacil.add(rateioPremio);
+	}
+
+	public void addMunicipioUFGanhador(MunicipioUFGanhadorLotofacil municipioUFGanhador) {
+		if (listaMunicipioUFGanhadores == null) {
+			listaMunicipioUFGanhadores = new ArrayList<>();
+		}
+		municipioUFGanhador.setConcursoLotofacil(this);
+		listaMunicipioUFGanhadores.add(municipioUFGanhador);
 	}
 }

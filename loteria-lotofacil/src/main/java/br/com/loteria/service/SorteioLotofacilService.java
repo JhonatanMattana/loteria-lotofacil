@@ -9,8 +9,13 @@ import javax.ejb.Local;
 import javax.ejb.Stateless;
 
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
+import br.com.loteria.dto.ListaRateioPremioDTO;
+import br.com.loteria.dto.MunicipioUFGanhadorDTO;
 import br.com.loteria.dto.SorteioLotofacilDTO;
+import br.com.loteria.entidade.ConcursoLotofacil;
 import br.com.loteria.entidade.DezenaSorteioLotofacil;
+import br.com.loteria.entidade.ListaRateioPremioLotofacil;
+import br.com.loteria.entidade.MunicipioUFGanhadorLotofacil;
 import br.com.loteria.entidade.SorteioLotofacil;
 import br.com.loteria.enums.HttpErrorStatusEnum;
 import br.com.loteria.exception.LoteriaException;
@@ -51,6 +56,43 @@ public class SorteioLotofacilService implements SorteioLotofacilServiceLocal {
 		dto.setDataApuracao(entidade.getDataApuracao());
 		dto.setDiaApuracao(entidade.getDiaApuracao());
 		dto.setModalidade(entidade.getModalidade());
+
+		ConcursoLotofacil concurso = entidade.getConcursoLotofacil();
+		if (concurso != null) {
+			dto.setTeveGanhadorPremioPrincipal(concurso.getTeveGanhadorPremioPrincipal());
+			dto.setValorArrecadado(concurso.getValorArrecadado());
+			dto.setValorEstimadoProximoConcurso(concurso.getValorEstimadoProximoConcurso());
+			dto.setValorAcumuladoProximoConcurso(concurso.getValorAcumuladoProximoConcurso());
+			dto.setValorAcumuladoConcursoEspecial(concurso.getValorAcumuladoConcursoEspecial());
+
+			List<ListaRateioPremioDTO> listaRateioPremio = new ArrayList<>();
+			if (concurso.getListaRateioPremioLotofacil() != null) {
+				for (ListaRateioPremioLotofacil rateio : concurso.getListaRateioPremioLotofacil()) {
+					ListaRateioPremioDTO rateioDto = new ListaRateioPremioDTO();
+					rateioDto.setFaixa(rateio.getFaixa());
+					rateioDto.setDescricaoFaixa(rateio.getDescricaoFaixa());
+					rateioDto.setNumeroDeGanhadores(rateio.getNumeroDeGanhadores());
+					rateioDto.setValorPremio(rateio.getValorPremio());
+					listaRateioPremio.add(rateioDto);
+				}
+			}
+			dto.setListaRateioPremio(listaRateioPremio);
+
+			List<MunicipioUFGanhadorDTO> listaMunicipioUFGanhadores = new ArrayList<>();
+			if (concurso.getListaMunicipioUFGanhadores() != null) {
+				for (MunicipioUFGanhadorLotofacil ganhador : concurso.getListaMunicipioUFGanhadores()) {
+					MunicipioUFGanhadorDTO ganhadorDto = new MunicipioUFGanhadorDTO();
+					ganhadorDto.setGanhadores(ganhador.getGanhadores());
+					ganhadorDto.setMunicipio(ganhador.getMunicipio());
+					ganhadorDto.setNomeFantasiaUL(ganhador.getNomeFantasiaUL());
+					ganhadorDto.setPosicao(ganhador.getPosicao());
+					ganhadorDto.setSerie(ganhador.getSerie());
+					ganhadorDto.setUf(ganhador.getUf());
+					listaMunicipioUFGanhadores.add(ganhadorDto);
+				}
+			}
+			dto.setListaMunicipioUFGanhadores(listaMunicipioUFGanhadores);
+		}
 		
 		List<DezenaSorteioLotofacilDTO> listaDezenaSorteioDto = new ArrayList<>();
 		for (DezenaSorteioLotofacil dezena : entidade.getDezenasLotofacil()) {

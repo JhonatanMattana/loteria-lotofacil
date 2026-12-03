@@ -8,10 +8,12 @@ import javax.ejb.Stateless;
 
 import br.com.loteria.api.LoteriaClient;
 import br.com.loteria.dto.BaixarResultadoDTO;
+import br.com.loteria.dto.MunicipioUFGanhadorDTO;
 import br.com.loteria.dto.VerificarSorteioSiteDTO;
 import br.com.loteria.entidade.ConcursoLotofacil;
 import br.com.loteria.entidade.DezenaSorteioLotofacil;
 import br.com.loteria.entidade.ListaRateioPremioLotofacil;
+import br.com.loteria.entidade.MunicipioUFGanhadorLotofacil;
 import br.com.loteria.entidade.SorteioLotofacil;
 import br.com.loteria.enums.HttpErrorStatusEnum;
 import br.com.loteria.exception.LoteriaException;
@@ -101,6 +103,19 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
                 rateio.setNumeroDeGanhadores(rateioDto.getNumeroDeGanhadores());
                 rateio.setValorPremio(rateioDto.getValorPremio());
                 concurso.addRateioPremioLotofacil(rateio);
+            });
+        }
+
+        if (dto.getListaMunicipioUFGanhadores() != null) {
+            dto.getListaMunicipioUFGanhadores().forEach(ganhadorDto -> {
+                MunicipioUFGanhadorLotofacil ganhador = new MunicipioUFGanhadorLotofacil();
+                ganhador.setGanhadores(ganhadorDto.getGanhadores());
+                ganhador.setMunicipio(ganhadorDto.getMunicipio());
+                ganhador.setNomeFantasiaUL(ganhadorDto.getNomeFantasiaUL());
+                ganhador.setPosicao(ganhadorDto.getPosicao());
+                ganhador.setSerie(ganhadorDto.getSerie());
+                ganhador.setUf(ganhadorDto.getUf());
+                concurso.addMunicipioUFGanhador(ganhador);
             });
         }
 
