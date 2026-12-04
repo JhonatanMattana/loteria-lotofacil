@@ -3,6 +3,9 @@ package br.com.loteria;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import br.com.loteria.ia.dto.AnaliseEstatisticaLotofacilDTO.FrequenciaDezenaDTO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +24,20 @@ class LoteriaApplicationTest {
 
 	@Autowired
 	private TestRestTemplate restTemplate;
+
+	@Autowired
+	private ObjectMapper objectMapper;
+
+	@Test
+	void serializaPValorAjustadoComNomeEsperadoPeloFrontend() {
+		FrequenciaDezenaDTO frequencia = new FrequenciaDezenaDTO();
+		frequencia.setPValorAjustado(0.25);
+
+		JsonNode json = objectMapper.valueToTree(frequencia);
+
+		assertTrue(json.has("pValorAjustado"));
+		assertEquals(0.25, json.get("pValorAjustado").asDouble(), 0.0001);
+	}
 
 	@Test
 	void permiteEndpointPublicoSemToken() {

@@ -2,6 +2,8 @@ package br.com.loteria.ia.dto;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class AnaliseEstatisticaLotofacilDTO {
 
 	private int concursoDe;
@@ -198,10 +200,12 @@ public class AnaliseEstatisticaLotofacilDTO {
 			this.desvioPadronizado = desvioPadronizado;
 		}
 
+		@JsonProperty("pValorAjustado")
 		public double getPValorAjustado() {
 			return pValorAjustado;
 		}
 
+		@JsonProperty("pValorAjustado")
 		public void setPValorAjustado(double pValorAjustado) {
 			this.pValorAjustado = pValorAjustado;
 		}
