@@ -1,0 +1,5 @@
+br\com\loteria\ia\service\AnaliseEstatisticaLotofacilService.class
+br\com\loteria\ia\service\local\AnaliseEstatisticaLotofacilServiceLocal.class
+br\com\loteria\ia\dto\AnaliseEstatisticaLotofacilDTO.class
+br\com\loteria\ia\dto\AnaliseEstatisticaLotofacilDTO$FrequenciaDezenaDTO.class
+br\com\loteria\ia\endpoint\AnaliseEstatisticaLotofacilEndPoint.class
