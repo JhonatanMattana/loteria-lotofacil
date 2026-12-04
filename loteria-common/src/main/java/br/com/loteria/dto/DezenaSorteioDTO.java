@@ -2,7 +2,7 @@ package br.com.loteria.dto;
 
 import java.time.LocalDate;
 
-import javax.persistence.MappedSuperclass;
+import jakarta.persistence.MappedSuperclass;
 
 import lombok.Getter;
 import lombok.Setter;

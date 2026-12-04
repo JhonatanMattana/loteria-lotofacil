@@ -9,10 +9,6 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import javax.ejb.EJB;
-import javax.ejb.Local;
-import javax.ejb.Stateless;
-
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.enums.HttpErrorStatusEnum;
 import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
@@ -21,11 +17,13 @@ import br.com.loteria.ia.dto.AnaliseEstatisticaLotofacilDTO;
 import br.com.loteria.ia.dto.AnaliseEstatisticaLotofacilDTO.FrequenciaDezenaDTO;
 import br.com.loteria.ia.service.local.AnaliseEstatisticaLotofacilServiceLocal;
 import br.com.loteria.service.local.DezenaSorteioLotofacilServiceLocal;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import smile.math.MathEx;
 import smile.stat.distribution.BinomialDistribution;
 
-@Stateless
-@Local(AnaliseEstatisticaLotofacilServiceLocal.class)
+@Service
+@Transactional(readOnly = true)
 public class AnaliseEstatisticaLotofacilService implements AnaliseEstatisticaLotofacilServiceLocal {
 
 	private static final int DEZENAS_POR_CONCURSO = 15;
@@ -34,8 +32,11 @@ public class AnaliseEstatisticaLotofacilService implements AnaliseEstatisticaLot
 	private static final int LIMITE_EXEMPLOS_AUSENTES = 10;
 	private static final double PROBABILIDADE_TEORICA = (double) DEZENAS_POR_CONCURSO / TOTAL_DEZENAS;
 
-	@EJB
-	private DezenaSorteioLotofacilServiceLocal dezenasService;
+	private final DezenaSorteioLotofacilServiceLocal dezenasService;
+
+	public AnaliseEstatisticaLotofacilService(DezenaSorteioLotofacilServiceLocal dezenasService) {
+		this.dezenasService = dezenasService;
+	}
 
 	@Override
 	public AnaliseEstatisticaLotofacilDTO analisar(Integer concursoDe, Integer concursoAte) {

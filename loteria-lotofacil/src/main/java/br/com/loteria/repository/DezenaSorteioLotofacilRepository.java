@@ -2,19 +2,19 @@ package br.com.loteria.repository;
 
 import java.util.List;
 
-import javax.ejb.Local;
-import javax.ejb.Stateless;
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.TypedQuery;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 
 import br.com.loteria.entidade.DezenaSorteioLotofacil;
 import br.com.loteria.enums.FiltroGanhadoresPremioPrincipalEnum;
 import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.repository.local.DezenaSorteioLotofacilRepositoryLocal;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
-@Stateless
-@Local(DezenaSorteioLotofacilRepositoryLocal.class)
+@Repository
+@Transactional
 public class DezenaSorteioLotofacilRepository implements DezenaSorteioLotofacilRepositoryLocal {
 
 	@PersistenceContext

@@ -14,7 +14,8 @@ import br.com.loteria.ia.dto.AnaliseEstatisticaLotofacilDTO;
 
 public class AnaliseEstatisticaLotofacilServiceTest {
 
-	private final AnaliseEstatisticaLotofacilService service = new AnaliseEstatisticaLotofacilService();
+	private final AnaliseEstatisticaLotofacilService service =
+			new AnaliseEstatisticaLotofacilService((numero, inicio, fim, ganhador, filtro, ordenacao) -> List.of());
 
 	@Test
 	public void calculaEstatisticasSmileEInformaConcursosAusentes() {

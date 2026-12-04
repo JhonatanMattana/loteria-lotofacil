@@ -1,66 +1,61 @@
 package br.com.loteria.endpoint.impl;
 
-import javax.ejb.EJB;
 import java.util.List;
 
-import javax.ws.rs.Consumes;
-import javax.ws.rs.Path;
-import javax.ws.rs.Produces;
-import javax.ws.rs.QueryParam;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
-
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
-import br.com.loteria.endpoint.IDezenaSorteioLotofacilEndPoint;
 import br.com.loteria.enums.FiltroGanhadoresPremioPrincipalEnum;
 import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.service.local.DezenaSorteioLotofacilServiceLocal;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import io.swagger.annotations.Api;
+@RestController
+@RequestMapping("/api/dezena-sorteio-lotofacil")
+public class DezenaSorteioLotofacilEndPoint {
 
-@Path("/dezena-sorteio-lotofacil")
-@Api(value = "Dezena Sorteio Lotofacil", tags = {"Dezena Sorteio Lotofacil"})
-@Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
-public class DezenaSorteioLotofacilEndPoint implements IDezenaSorteioLotofacilEndPoint {
-	
-	@EJB
-	private DezenaSorteioLotofacilServiceLocal service;
+	private final DezenaSorteioLotofacilServiceLocal service;
 
-	@Override
-	public Response ordemSorteio(
-			@QueryParam("numeroConcurso") Short numeroConcurso,
-			@QueryParam("numeroConcursoDe") Short numeroConcursoDe,
-			@QueryParam("numeroConcursoAte") Short numeroConcursoAte,
-			@QueryParam("teveGanhadorPremioPrincipal") Boolean teveGanhadorPremioPrincipal,
-			@QueryParam("filtroGanhadoresPremioPrincipal") FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal) {
-		return Response.ok(buscar(numeroConcurso, numeroConcursoDe, numeroConcursoAte, teveGanhadorPremioPrincipal,
-				filtroGanhadoresPremioPrincipal,
-				OrdenacaoDezenaLotofacilEnum.ORDEM_SORTEIO)).build();
+	public DezenaSorteioLotofacilEndPoint(DezenaSorteioLotofacilServiceLocal service) {
+		this.service = service;
 	}
 
-	@Override
-	public Response ordenadasAscendentes(
-			@QueryParam("numeroConcurso") Short numeroConcurso,
-			@QueryParam("numeroConcursoDe") Short numeroConcursoDe,
-			@QueryParam("numeroConcursoAte") Short numeroConcursoAte,
-			@QueryParam("teveGanhadorPremioPrincipal") Boolean teveGanhadorPremioPrincipal,
-			@QueryParam("filtroGanhadoresPremioPrincipal") FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal) {
-		return Response.ok(buscar(numeroConcurso, numeroConcursoDe, numeroConcursoAte, teveGanhadorPremioPrincipal,
-				filtroGanhadoresPremioPrincipal,
-				OrdenacaoDezenaLotofacilEnum.ASCENDENTE)).build();
+	@GetMapping("/buscar-dezenas-ordem-sorteio")
+	public ResponseEntity<List<DezenaSorteioLotofacilDTO>> ordemSorteio(
+			@RequestParam(required = false) Short numeroConcurso,
+			@RequestParam(required = false) Short numeroConcursoDe,
+			@RequestParam(required = false) Short numeroConcursoAte,
+			@RequestParam(required = false) Boolean teveGanhadorPremioPrincipal,
+			@RequestParam(required = false) FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal) {
+		return ResponseEntity.ok(buscar(numeroConcurso, numeroConcursoDe, numeroConcursoAte,
+				teveGanhadorPremioPrincipal, filtroGanhadoresPremioPrincipal,
+				OrdenacaoDezenaLotofacilEnum.ORDEM_SORTEIO));
 	}
 
-	@Override
-	public Response ordenadasDescendentes(
-			@QueryParam("numeroConcurso") Short numeroConcurso,
-			@QueryParam("numeroConcursoDe") Short numeroConcursoDe,
-			@QueryParam("numeroConcursoAte") Short numeroConcursoAte,
-			@QueryParam("teveGanhadorPremioPrincipal") Boolean teveGanhadorPremioPrincipal,
-			@QueryParam("filtroGanhadoresPremioPrincipal") FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal) {
-		return Response.ok(buscar(numeroConcurso, numeroConcursoDe, numeroConcursoAte, teveGanhadorPremioPrincipal,
-				filtroGanhadoresPremioPrincipal,
-				OrdenacaoDezenaLotofacilEnum.DESCENDENTE)).build();
+	@GetMapping("/buscar-dezenas-ordenadas-asc")
+	public ResponseEntity<List<DezenaSorteioLotofacilDTO>> ordenadasAscendentes(
+			@RequestParam(required = false) Short numeroConcurso,
+			@RequestParam(required = false) Short numeroConcursoDe,
+			@RequestParam(required = false) Short numeroConcursoAte,
+			@RequestParam(required = false) Boolean teveGanhadorPremioPrincipal,
+			@RequestParam(required = false) FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal) {
+		return ResponseEntity.ok(buscar(numeroConcurso, numeroConcursoDe, numeroConcursoAte,
+				teveGanhadorPremioPrincipal, filtroGanhadoresPremioPrincipal,
+				OrdenacaoDezenaLotofacilEnum.ASCENDENTE));
+	}
+
+	@GetMapping("/buscar-dezenas-ordenadas-desc")
+	public ResponseEntity<List<DezenaSorteioLotofacilDTO>> ordenadasDescendentes(
+			@RequestParam(required = false) Short numeroConcurso,
+			@RequestParam(required = false) Short numeroConcursoDe,
+			@RequestParam(required = false) Short numeroConcursoAte,
+			@RequestParam(required = false) Boolean teveGanhadorPremioPrincipal,
+			@RequestParam(required = false) FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal) {
+		return ResponseEntity.ok(buscar(numeroConcurso, numeroConcursoDe, numeroConcursoAte,
+				teveGanhadorPremioPrincipal, filtroGanhadoresPremioPrincipal,
+				OrdenacaoDezenaLotofacilEnum.DESCENDENTE));
 	}
 
 	private List<DezenaSorteioLotofacilDTO> buscar(Short numeroConcurso, Short numeroConcursoDe,
@@ -70,5 +65,4 @@ public class DezenaSorteioLotofacilEndPoint implements IDezenaSorteioLotofacilEn
 		return service.buscarDezenas(numeroConcurso, numeroConcursoDe, numeroConcursoAte,
 				teveGanhadorPremioPrincipal, filtroGanhadoresPremioPrincipal, ordenacao);
 	}
-
 }

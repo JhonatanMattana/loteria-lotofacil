@@ -3,10 +3,6 @@ package br.com.loteria.service;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import javax.ejb.EJB;
-import javax.ejb.Local;
-import javax.ejb.Stateless;
-
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.entidade.DezenaSorteioLotofacil;
 import br.com.loteria.enums.FiltroGanhadoresPremioPrincipalEnum;
@@ -15,13 +11,18 @@ import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.repository.local.DezenaSorteioLotofacilRepositoryLocal;
 import br.com.loteria.service.local.DezenaSorteioLotofacilServiceLocal;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Stateless
-@Local(DezenaSorteioLotofacilServiceLocal.class)
+@Service
+@Transactional
 public class DezenaSorteioLotofacilService implements DezenaSorteioLotofacilServiceLocal {
 
-	@EJB
-	private DezenaSorteioLotofacilRepositoryLocal repository;
+	private final DezenaSorteioLotofacilRepositoryLocal repository;
+
+	public DezenaSorteioLotofacilService(DezenaSorteioLotofacilRepositoryLocal repository) {
+		this.repository = repository;
+	}
 
 	@Override
 	public List<DezenaSorteioLotofacilDTO> buscarDezenas(Short numeroConcurso, Short numeroConcursoDe,

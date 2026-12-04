@@ -3,7 +3,7 @@ package br.com.loteria.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import javax.persistence.MappedSuperclass;
+import jakarta.persistence.MappedSuperclass;
 
 import br.com.loteria.enums.ModalidadeEnum;
 import lombok.Getter;

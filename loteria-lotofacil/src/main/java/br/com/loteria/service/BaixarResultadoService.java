@@ -3,10 +3,6 @@ package br.com.loteria.service;
 import java.util.List;
 import java.util.Optional;
 
-import javax.ejb.EJB;
-import javax.ejb.Local;
-import javax.ejb.Stateless;
-
 import br.com.loteria.api.LoteriaClient;
 import br.com.loteria.dto.BaixarResultadoDTO;
 import br.com.loteria.dto.MunicipioUFGanhadorDTO;
@@ -22,19 +18,23 @@ import br.com.loteria.repository.local.BaixarResultadoRepositoryLocal;
 import br.com.loteria.service.local.BaixarResultadoServiceLocal;
 import br.com.loteria.service.local.ConcursoServiceLocal;
 import br.com.loteria.util.DateUtil;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Stateless
-@Local(BaixarResultadoServiceLocal.class)
+@Service
+@Transactional
 public class BaixarResultadoService implements BaixarResultadoServiceLocal {
-	
-	@EJB
-	private BaixarResultadoRepositoryLocal baixarResultadoRepository;
-	
-	@EJB
-	private LoteriaClient lotofacilClient;
-	
-	@EJB
-	private ConcursoServiceLocal concursoService;
+
+	private final BaixarResultadoRepositoryLocal baixarResultadoRepository;
+	private final LoteriaClient lotofacilClient;
+	private final ConcursoServiceLocal concursoService;
+
+	public BaixarResultadoService(BaixarResultadoRepositoryLocal baixarResultadoRepository,
+			LoteriaClient lotofacilClient, ConcursoServiceLocal concursoService) {
+		this.baixarResultadoRepository = baixarResultadoRepository;
+		this.lotofacilClient = lotofacilClient;
+		this.concursoService = concursoService;
+	}
 	
 	@Override
 	public BaixarResultadoDTO porNumeroConcurso(Integer numero, String modalidade) {

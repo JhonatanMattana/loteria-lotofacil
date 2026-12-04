@@ -3,28 +3,29 @@ package br.com.loteria.security.service;
 import java.util.List;
 import java.util.Optional;
 
-import javax.ejb.EJB;
-import javax.ejb.LocalBean;
-import javax.ejb.Stateless;
-import javax.ws.rs.NotAuthorizedException;
-
 import br.com.loteria.enums.HttpErrorStatusEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.security.dto.UsuarioDTO;
 import br.com.loteria.security.entidade.Usuario;
 import br.com.loteria.security.repository.UsuarioRepository;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Stateless
-@LocalBean
+@Service
+@Transactional
 public class UsuarioService {
 
-    @EJB
-    private UsuarioRepository usuarioRepository;
+    private final UsuarioRepository usuarioRepository;
+
+    public UsuarioService(UsuarioRepository usuarioRepository) {
+        this.usuarioRepository = usuarioRepository;
+    }
 
     public Usuario getUsuario(String usuario) {
     	Optional<Usuario> usuarioOpt = usuarioRepository.findByUsuario(usuario);
     	if (!usuarioOpt.isPresent()) {
-            throw new NotAuthorizedException("Credenciais inválidas");
+            throw new BadCredentialsException("Credenciais inválidas");
         }
 
         return usuarioOpt.get();
