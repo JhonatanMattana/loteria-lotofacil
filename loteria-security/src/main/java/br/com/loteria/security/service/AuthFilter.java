@@ -35,7 +35,11 @@ public class AuthFilter extends OncePerRequestFilter {
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
 		String path = request.getServletPath();
-		return path.startsWith("/api/auth/") || path.equals("/api/teste/nao-protegido");
+		// Skip token parsing for the public lottery data endpoints below.
+		return path.startsWith("/api/auth/")
+				|| path.equals("/api/teste/nao-protegido")
+				|| path.equals("/api/ia/regressao-tendencias-lotofacil")
+				|| path.equals("/api/sorteio-lotofacil/buscar-ultimo-sorteio");
 	}
 
 	@Override

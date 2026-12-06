@@ -10,6 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -53,5 +56,21 @@ class LoteriaApplicationTest {
 
 		assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
 		assertTrue(response.getBody().contains("Token ausente"));
+	}
+
+	@Test
+	void permiteConsultasPublicasDeTendenciasMesmoComTokenInvalido() {
+		HttpHeaders headers = new HttpHeaders();
+		headers.setBearerAuth("token-expirado");
+		HttpEntity<Void> request = new HttpEntity<>(null, headers);
+
+		ResponseEntity<String> respostaTendencias = restTemplate.exchange(
+				"/api/ia/regressao-tendencias-lotofacil?concursoDe=1&concursoAte=10",
+				HttpMethod.GET, request, String.class);
+		ResponseEntity<String> respostaUltimoConcurso = restTemplate.exchange(
+				"/api/sorteio-lotofacil/buscar-ultimo-sorteio", HttpMethod.GET, request, String.class);
+
+		assertEquals(HttpStatus.NOT_FOUND, respostaTendencias.getStatusCode());
+		assertEquals(HttpStatus.NOT_FOUND, respostaUltimoConcurso.getStatusCode());
 	}
 }
