@@ -41,11 +41,41 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 
 	@Override
 	public ClassificacaoLotofacilDTO classificar(Integer concursoDe, Integer concursoAte) {
+		DadosTreinamento dados = prepararDados(concursoDe, concursoAte);
+
+		LogisticRegression modeloAvaliacao = LogisticRegression.binomial(
+				dados.atributosTreino(), dados.resultadosTreino());
+		double acuracia = calcularAcuracia(
+				modeloAvaliacao, dados.atributosTeste(), dados.resultadosTeste());
+
+		LogisticRegression modeloFinal = LogisticRegression.binomial(
+				dados.todosAtributos(), dados.todosResultados());
+		List<ClassificacaoDezenaDTO> classificacoes = IntStream.range(0, TOTAL_DEZENAS)
+				.mapToObj(dezena -> classificarDezena(modeloFinal,
+						criarAtributosParaConcurso(dados.presencas(), dados.presencas().length, dezena), dezena + 1))
+				.sorted(Comparator.comparingDouble(ClassificacaoDezenaDTO::getProbabilidadePresencaPercentual)
+						.reversed())
+				.collect(Collectors.toList());
+
+		ClassificacaoLotofacilDTO resultado = new ClassificacaoLotofacilDTO();
+		resultado.setConcursoDe(dados.concursoDe());
+		resultado.setConcursoAte(dados.concursoAte());
+		resultado.setProximoConcurso(dados.concursoAte() + 1);
+		resultado.setTotalConcursos(dados.presencas().length);
+		resultado.setConcursosTreino(dados.primeiroConcursoTeste() - JANELA_HISTORICO);
+		resultado.setConcursosTeste(dados.presencas().length - dados.primeiroConcursoTeste());
+		resultado.setAcuraciaModeloPercentual(acuracia);
+		resultado.setAcuraciaBaselinePercentual(BASELINE_PERCENTUAL);
+		resultado.setClassificacoes(classificacoes);
+		return resultado;
+	}
+
+	DadosTreinamento prepararDados(Integer concursoDe, Integer concursoAte) {
 		validarPeriodo(concursoDe, concursoAte);
-		List<DezenaSorteioLotofacilDTO> dados = dezenasService.buscarDezenas(null,
+		List<DezenaSorteioLotofacilDTO> resultados = dezenasService.buscarDezenas(null,
 				concursoDe.shortValue(), concursoAte.shortValue(), null, null,
 				OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
-		boolean[][] presencas = organizarResultados(concursoDe, concursoAte, dados);
+		boolean[][] presencas = organizarResultados(concursoDe, concursoAte, resultados);
 
 		int primeiroConcursoTeste = JANELA_HISTORICO
 				+ (int) Math.floor((presencas.length - JANELA_HISTORICO) * 0.7);
@@ -53,31 +83,11 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 		int[] resultadosTreino = criarResultados(presencas, JANELA_HISTORICO, primeiroConcursoTeste);
 		double[][] atributosTeste = criarAtributos(presencas, primeiroConcursoTeste, presencas.length);
 		int[] resultadosTeste = criarResultados(presencas, primeiroConcursoTeste, presencas.length);
-
-		LogisticRegression modeloAvaliacao = LogisticRegression.binomial(atributosTreino, resultadosTreino);
-		double acuracia = calcularAcuracia(modeloAvaliacao, atributosTeste, resultadosTeste);
-
 		double[][] todosAtributos = criarAtributos(presencas, JANELA_HISTORICO, presencas.length);
 		int[] todosResultados = criarResultados(presencas, JANELA_HISTORICO, presencas.length);
-		LogisticRegression modeloFinal = LogisticRegression.binomial(todosAtributos, todosResultados);
-		List<ClassificacaoDezenaDTO> classificacoes = IntStream.range(0, TOTAL_DEZENAS)
-				.mapToObj(dezena -> classificarDezena(modeloFinal,
-						criarAtributosParaConcurso(presencas, presencas.length, dezena), dezena + 1))
-				.sorted(Comparator.comparingDouble(ClassificacaoDezenaDTO::getProbabilidadePresencaPercentual)
-						.reversed())
-				.collect(Collectors.toList());
-
-		ClassificacaoLotofacilDTO resultado = new ClassificacaoLotofacilDTO();
-		resultado.setConcursoDe(concursoDe);
-		resultado.setConcursoAte(concursoAte);
-		resultado.setProximoConcurso(concursoAte + 1);
-		resultado.setTotalConcursos(presencas.length);
-		resultado.setConcursosTreino(primeiroConcursoTeste - JANELA_HISTORICO);
-		resultado.setConcursosTeste(presencas.length - primeiroConcursoTeste);
-		resultado.setAcuraciaModeloPercentual(acuracia);
-		resultado.setAcuraciaBaselinePercentual(BASELINE_PERCENTUAL);
-		resultado.setClassificacoes(classificacoes);
-		return resultado;
+		return new DadosTreinamento(concursoDe, concursoAte, primeiroConcursoTeste, presencas,
+				atributosTreino, resultadosTreino, atributosTeste, resultadosTeste,
+				todosAtributos, todosResultados);
 	}
 
 	private void validarPeriodo(Integer concursoDe, Integer concursoAte) {
@@ -224,5 +234,18 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 		resultado.setProbabilidadePresencaPercentual(probabilidadePresenca);
 		resultado.setClassificacao(previsao == 1 ? "Presença provável" : "Ausência provável");
 		return resultado;
+	}
+
+	static record DadosTreinamento(
+			int concursoDe,
+			int concursoAte,
+			int primeiroConcursoTeste,
+			boolean[][] presencas,
+			double[][] atributosTreino,
+			int[] resultadosTreino,
+			double[][] atributosTeste,
+			int[] resultadosTeste,
+			double[][] todosAtributos,
+			int[] todosResultados) {
 	}
 }
