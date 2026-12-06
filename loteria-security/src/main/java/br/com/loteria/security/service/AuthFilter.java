@@ -39,6 +39,7 @@ public class AuthFilter extends OncePerRequestFilter {
 		return path.startsWith("/api/auth/")
 				|| path.equals("/api/teste/nao-protegido")
 				|| path.equals("/api/ia/regressao-tendencias-lotofacil")
+				|| path.equals("/api/ia/classificacao-lotofacil")
 				|| path.equals("/api/sorteio-lotofacil/buscar-ultimo-sorteio");
 	}
 

@@ -30,6 +30,7 @@ public class SecurityConfig {
 						.requestMatchers("/api/auth/**", "/api/teste/nao-protegido", "/swagger",
 								"/api/swagger.json", "/swagger-ui/**",
 								"/api/ia/regressao-tendencias-lotofacil",
+								"/api/ia/classificacao-lotofacil",
 								"/api/sorteio-lotofacil/buscar-ultimo-sorteio")
 						.permitAll()
 						.anyRequest().authenticated())

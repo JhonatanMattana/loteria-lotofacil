@@ -67,10 +67,14 @@ class LoteriaApplicationTest {
 		ResponseEntity<String> respostaTendencias = restTemplate.exchange(
 				"/api/ia/regressao-tendencias-lotofacil?concursoDe=1&concursoAte=10",
 				HttpMethod.GET, request, String.class);
+		ResponseEntity<String> respostaClassificacao = restTemplate.exchange(
+				"/api/ia/classificacao-lotofacil?concursoDe=1&concursoAte=120",
+				HttpMethod.GET, request, String.class);
 		ResponseEntity<String> respostaUltimoConcurso = restTemplate.exchange(
 				"/api/sorteio-lotofacil/buscar-ultimo-sorteio", HttpMethod.GET, request, String.class);
 
 		assertEquals(HttpStatus.NOT_FOUND, respostaTendencias.getStatusCode());
+		assertEquals(HttpStatus.NOT_FOUND, respostaClassificacao.getStatusCode());
 		assertEquals(HttpStatus.NOT_FOUND, respostaUltimoConcurso.getStatusCode());
 	}
 }
