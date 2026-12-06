@@ -66,6 +66,7 @@ public class AuthFilter extends OncePerRequestFilter {
 						List.of(new SimpleGrantedAuthority("ROLE_USER")));
 		authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 		SecurityContextHolder.getContext().setAuthentication(authentication);
+		response.setHeader("X-Auth-Token", TokenService.gerarToken(usuario.getUsuario()));
 		chain.doFilter(request, response);
 	}
 }
