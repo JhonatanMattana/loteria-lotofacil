@@ -1,21 +1,20 @@
 package br.com.loteria.security.service;
 
-import javax.ejb.EJB;
-import javax.ejb.LocalBean;
-import javax.ejb.Stateless;
-import javax.ws.rs.NotAuthorizedException;
-
 import br.com.loteria.exception.CredenciaisInvalidasException;
 import br.com.loteria.security.dto.LoginDTO;
 import br.com.loteria.security.dto.TokenDTO;
 import br.com.loteria.security.entidade.Usuario;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.stereotype.Service;
 
-@Stateless
-@LocalBean
+@Service
 public class AuthService {
 
-    @EJB
-    private UsuarioService usuarioService;
+    private final UsuarioService usuarioService;
+
+    public AuthService(UsuarioService usuarioService) {
+        this.usuarioService = usuarioService;
+    }
 
     public String login(LoginDTO dto) {
         String token = null;
@@ -48,7 +47,7 @@ public class AuthService {
 
             return usuarioService.getUsuario(userName);
         } catch (Exception e) {
-            throw new NotAuthorizedException("Token inválido: " + e.getMessage());
+            throw new BadCredentialsException("Token inválido: " + e.getMessage(), e);
         }
     }
     

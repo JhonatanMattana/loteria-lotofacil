@@ -4,10 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import javax.ejb.EJB;
-import javax.ejb.Local;
-import javax.ejb.Stateless;
-
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.dto.ListaRateioPremioDTO;
 import br.com.loteria.dto.MunicipioUFGanhadorDTO;
@@ -21,13 +17,18 @@ import br.com.loteria.enums.HttpErrorStatusEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.repository.local.SorteioLotofacilRepositoryLocal;
 import br.com.loteria.service.local.SorteioLotofacilServiceLocal;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Stateless
-@Local(SorteioLotofacilServiceLocal.class)
+@Service
+@Transactional
 public class SorteioLotofacilService implements SorteioLotofacilServiceLocal {
-	
-	@EJB
-	private SorteioLotofacilRepositoryLocal sorteioLotofacilRepository;
+
+	private final SorteioLotofacilRepositoryLocal sorteioLotofacilRepository;
+
+	public SorteioLotofacilService(SorteioLotofacilRepositoryLocal sorteioLotofacilRepository) {
+		this.sorteioLotofacilRepository = sorteioLotofacilRepository;
+	}
 
 	@Override
 	public SorteioLotofacilDTO buscarSorteioPorNumero(Short numero) {

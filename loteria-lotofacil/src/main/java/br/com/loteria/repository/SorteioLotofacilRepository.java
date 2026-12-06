@@ -2,18 +2,18 @@ package br.com.loteria.repository;
 
 import java.util.Optional;
 
-import javax.ejb.Local;
-import javax.ejb.Stateless;
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import br.com.loteria.entidade.SorteioLotofacil;
 import br.com.loteria.enums.HttpErrorStatusEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.repository.local.SorteioLotofacilRepositoryLocal;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
-@Stateless
-@Local(SorteioLotofacilRepositoryLocal.class)
+@Repository
+@Transactional
 public class SorteioLotofacilRepository implements SorteioLotofacilRepositoryLocal {
 	
 	@PersistenceContext

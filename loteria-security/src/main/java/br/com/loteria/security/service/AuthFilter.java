@@ -1,97 +1,73 @@
 package br.com.loteria.security.service;
 
 import java.io.IOException;
-import java.security.Principal;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
-import javax.annotation.Priority;
-import javax.ejb.EJB;
-import javax.ws.rs.NotAuthorizedException;
-import javax.ws.rs.Priorities;
-import javax.ws.rs.container.ContainerRequestContext;
-import javax.ws.rs.container.ContainerRequestFilter;
-import javax.ws.rs.core.HttpHeaders;
-import javax.ws.rs.core.Response;
-import javax.ws.rs.core.SecurityContext;
-import javax.ws.rs.ext.Provider;
+import java.util.List;
+import java.util.Map;
 
 import br.com.loteria.security.entidade.Usuario;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
-@Provider
-@Secured
-@Priority(Priorities.AUTHENTICATION)
-public class AuthFilter implements ContainerRequestFilter {
+@Component
+public class AuthFilter extends OncePerRequestFilter {
 
-    private static final Logger LOGGER = Logger.getLogger(AuthFilter.class.getName());
+	private final AuthService authService;
+	private final ObjectMapper objectMapper;
 
-    @EJB
-    private AuthService authService;
+	public AuthFilter(AuthService authService, ObjectMapper objectMapper) {
+		this.authService = authService;
+		this.objectMapper = objectMapper;
+	}
 
-    @Override
-    public void filter(ContainerRequestContext requestContext) throws IOException {
-        String authHeader = requestContext.getHeaderString(HttpHeaders.AUTHORIZATION);
+	@Override
+	protected boolean shouldNotFilter(HttpServletRequest request) {
+		String path = request.getServletPath();
+		// Skip token parsing for the public lottery data endpoints below.
+		return path.startsWith("/api/auth/")
+				|| path.equals("/api/teste/nao-protegido")
+				|| path.equals("/api/ia/regressao-tendencias-lotofacil")
+				|| path.equals("/api/sorteio-lotofacil/buscar-ultimo-sorteio");
+	}
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-        	LOGGER.log(Level.WARNING, "Token ausente");
-            abort(requestContext, "Token ausente");
-            return;
-        }
+	@Override
+	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+			throws ServletException, IOException {
+		String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+		if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+			chain.doFilter(request, response);
+			return;
+		}
 
-        String token = authHeader.substring("Bearer ".length());
+		Usuario usuario;
+		try {
+			String token = authHeader.substring("Bearer ".length());
+			usuario = authService.validarToken(token);
+		} catch (BadCredentialsException e) {
+			SecurityContextHolder.clearContext();
+			response.setStatus(HttpStatus.UNAUTHORIZED.value());
+			response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+			objectMapper.writeValue(response.getOutputStream(), Map.of("erro", e.getMessage()));
+			return;
+		}
 
-        try {
-            // Valida token e obtém usuário
-            Usuario usuario = authService.validarToken(token);
-
-            // Cria SecurityContext customizado
-            SecurityContext securityContext = new SecurityContext() {
-            	
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> usuario.getUsuario();
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    // TODO: Implementar sistema de roles
-                    return true;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return requestContext.getSecurityContext().isSecure();
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "Bearer";
-                }
-            };
-
-            // Define o SecurityContext
-            requestContext.setSecurityContext(securityContext);
-
-            // Salva usuário no contexto para uso posterior
-            requestContext.setProperty("usuario", usuario);
-
-            LOGGER.log(Level.FINE, "Usuário autenticado: {0}", usuario.getUsuario());
-
-        } catch (NotAuthorizedException e) {
-            LOGGER.log(Level.WARNING, "Token inválido: {0}", e.getMessage());
-            abort(requestContext, e.getMessage());
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Erro ao validar token", e);
-            abort(requestContext, "Erro ao validar token");
-        }
-    }
-
-    private void abort(ContainerRequestContext requestContext, String mensagem) {
-        requestContext.abortWith(
-                Response.status(Response.Status.UNAUTHORIZED)
-                        .entity("{\"erro\": \"" + mensagem + "\"}")
-                        .build()
-        );
-    }
-
+		UsernamePasswordAuthenticationToken authentication =
+				new UsernamePasswordAuthenticationToken(usuario.getUsuario(), null,
+						List.of(new SimpleGrantedAuthority("ROLE_USER")));
+		authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+		SecurityContextHolder.getContext().setAuthentication(authentication);
+		chain.doFilter(request, response);
+	}
 }

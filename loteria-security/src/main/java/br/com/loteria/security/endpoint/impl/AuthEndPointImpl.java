@@ -5,99 +5,77 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import javax.enterprise.context.RequestScoped;
-import javax.inject.Inject;
-import javax.ws.rs.Consumes;
-import javax.ws.rs.NotAuthorizedException;
-import javax.ws.rs.Path;
-import javax.ws.rs.Produces;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
-
 import br.com.loteria.exception.CredenciaisInvalidasException;
 import br.com.loteria.security.dto.LoginDTO;
 import br.com.loteria.security.dto.TokenDTO;
-import br.com.loteria.security.endpoint.IAuthEndPoint;
+import br.com.loteria.security.entidade.Usuario;
 import br.com.loteria.security.service.AuthService;
-import io.swagger.annotations.Api;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-@Path("/auth")
-@RequestScoped
-@Api(value = "Autenticação", tags = {"Autenticação"})
-@Consumes(MediaType.APPLICATION_JSON)
-@Produces(MediaType.APPLICATION_JSON)
-public class AuthEndPointImpl implements IAuthEndPoint {
+import jakarta.validation.Valid;
 
-    private static final Logger LOGGER = Logger.getLogger(AuthEndPointImpl.class.getName());
+@RestController
+@RequestMapping("/api/auth")
+public class AuthEndPointImpl {
 
-    @Inject
-    private AuthService authService;
+	private static final Logger LOGGER = Logger.getLogger(AuthEndPointImpl.class.getName());
 
-    @Override
-    public Response login(LoginDTO loginDTO) {
-        try {
-            LOGGER.log(Level.INFO, "Tentativa de login para usuário: {0}", loginDTO.getUsuario());
+	private final AuthService authService;
 
-            TokenDTO tokenDTO = authService.autenticar(loginDTO);
+	public AuthEndPointImpl(AuthService authService) {
+		this.authService = authService;
+	}
 
-            LOGGER.log(Level.INFO, "Login realizado com sucesso para: {0}", loginDTO.getUsuario());
+	@PostMapping("/login")
+	public ResponseEntity<?> login(@Valid @RequestBody LoginDTO loginDTO) {
+		try {
+			LOGGER.log(Level.INFO, "Tentativa de login para usuário: {0}", loginDTO.getUsuario());
+			TokenDTO tokenDTO = authService.autenticar(loginDTO);
+			LOGGER.log(Level.INFO, "Login realizado com sucesso para: {0}", loginDTO.getUsuario());
+			return ResponseEntity.ok(tokenDTO);
+		} catch (CredenciaisInvalidasException | BadCredentialsException e) {
+			LOGGER.log(Level.WARNING, "Login falhou: {0}", e.getMessage());
+			return respostaErro(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
+		} catch (IllegalArgumentException e) {
+			LOGGER.log(Level.WARNING, "Dados inválidos: {0}", e.getMessage());
+			return respostaErro(HttpStatus.BAD_REQUEST, e.getMessage());
+		}
+	}
 
-            return Response.ok(tokenDTO).build();
+	@GetMapping("/validar")
+	public ResponseEntity<?> validarToken(
+			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+		if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+			return respostaErro(HttpStatus.UNAUTHORIZED, "Token ausente");
+		}
 
-        } catch (CredenciaisInvalidasException e) {
-            LOGGER.log(Level.WARNING, "Login falhou: {0}", e.getMessage());
-            return Response.status(Response.Status.UNAUTHORIZED)
-                    .entity(criarMensagemErro("Credenciais inválidas"))
-                    .build();
+		try {
+			String token = authHeader.substring("Bearer ".length());
+			Usuario usuario = authService.validarToken(token);
+			Map<String, Object> resposta = new HashMap<>();
+			resposta.put("valido", true);
+			resposta.put("usuario", usuario.getUsuario());
+			resposta.put("senha", usuario.getSenha());
+			resposta.put("id", usuario.getId());
+			return ResponseEntity.ok(resposta);
+		} catch (BadCredentialsException e) {
+			return respostaErro(HttpStatus.UNAUTHORIZED, e.getMessage());
+		}
+	}
 
-        } catch (IllegalArgumentException e) {
-            LOGGER.log(Level.WARNING, "Dados inválidos: {0}", e.getMessage());
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(criarMensagemErro(e.getMessage()))
-                    .build();
-
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Erro ao processar login", e);
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(criarMensagemErro("Erro interno do servidor"))
-                    .build();
-        }
-    }
-
-    @Override
-    public Response validarToken(String authHeader) {
-
-        try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                throw new NotAuthorizedException("Token ausente");
-            }
-
-            String token = authHeader.substring("Bearer ".length());
-            var usuario = authService.validarToken(token);
-
-            Map<String, Object> resposta = new HashMap<>();
-            resposta.put("valido", true);
-            resposta.put("usuario", usuario.getUsuario());
-            resposta.put("senha", usuario.getSenha());
-            resposta.put("id", usuario.getId());
-
-            return Response.ok(resposta).build();
-
-        } catch (NotAuthorizedException e) {
-            return Response.status(Response.Status.UNAUTHORIZED)
-                    .entity(criarMensagemErro(e.getMessage()))
-                    .build();
-        }
-    }
-
-    /**
-     * Helper para criar mensagens de erro padronizadas
-     */
-    private Map<String, String> criarMensagemErro(String mensagem) {
-        Map<String, String> erro = new HashMap<>();
-        erro.put("erro", mensagem);
-        erro.put("timestamp", String.valueOf(System.currentTimeMillis()));
-        return erro;
-    }
-
+	private ResponseEntity<Map<String, String>> respostaErro(HttpStatus status, String mensagem) {
+		Map<String, String> erro = new HashMap<>();
+		erro.put("erro", mensagem);
+		erro.put("timestamp", String.valueOf(System.currentTimeMillis()));
+		return ResponseEntity.status(status).body(erro);
+	}
 }

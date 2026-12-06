@@ -2,50 +2,57 @@ package br.com.loteria.endpoint.impl;
 
 import java.util.List;
 
-import javax.ejb.EJB;
-import javax.ws.rs.Consumes;
-import javax.ws.rs.Path;
-import javax.ws.rs.Produces;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
-
 import br.com.loteria.dto.BaixarResultadoDTO;
 import br.com.loteria.dto.VerificarSorteioSiteDTO;
-import br.com.loteria.endpoint.IBaixarResultadoEndPoint;
 import br.com.loteria.service.local.BaixarResultadoServiceLocal;
-import io.swagger.annotations.Api;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-@Path("/baixar-resultado")
-@Api(value = "Baixar Resultado", tags = {"Baixar Resultado"})
-@Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
-public class BaixarResultadoEndPoint implements IBaixarResultadoEndPoint {
-	
-	@EJB
-	private BaixarResultadoServiceLocal baixarResultadoService;
+@RestController
+@Validated
+@RequestMapping("/api/baixar-resultado")
+public class BaixarResultadoEndPoint {
 
-	@Override
-	public Response verificarSorteioSite(Integer numeroConcurso, String modalidade) {
-		VerificarSorteioSiteDTO resultado = baixarResultadoService.verificarSorteioSite(numeroConcurso, modalidade);
-		return Response.ok(resultado).build();
+	private final BaixarResultadoServiceLocal baixarResultadoService;
+
+	public BaixarResultadoEndPoint(BaixarResultadoServiceLocal baixarResultadoService) {
+		this.baixarResultadoService = baixarResultadoService;
 	}
 
-	@Override
-    public Response porNumeroConcurso(Integer numeroConcurso, String modalidade) {
-		BaixarResultadoDTO porNumeroConcurso = baixarResultadoService.porNumeroConcurso(numeroConcurso, modalidade);
-		return Response.ok(porNumeroConcurso).build();
+	@GetMapping("/verificar-sorteio")
+	public ResponseEntity<VerificarSorteioSiteDTO> verificarSorteioSite(
+			@RequestParam @NotNull Integer numeroConcurso,
+			@RequestParam @NotBlank String modalidade) {
+		return ResponseEntity.ok(baixarResultadoService.verificarSorteioSite(numeroConcurso, modalidade));
 	}
 
-	@Override
-	public Response buscarConcursosSalvosNaFaixa(Short numeroInicial, Short numeroFinal) {
-		List<Short> concursos = baixarResultadoService.buscarConcursosSalvosNaFaixa(numeroInicial, numeroFinal);
-		return Response.ok(concursos).build();
+	@GetMapping("/por-numero-concurso")
+	public ResponseEntity<BaixarResultadoDTO> porNumeroConcurso(
+			@RequestParam @NotNull Integer numeroConcurso,
+			@RequestParam @NotBlank String modalidade) {
+		return ResponseEntity.ok(baixarResultadoService.porNumeroConcurso(numeroConcurso, modalidade));
 	}
 
-	@Override
-	public Response salvarResultado(Short numeroConcurso, String modalidade) {
+	@GetMapping("/concursos-salvos-na-faixa")
+	public ResponseEntity<List<Short>> buscarConcursosSalvosNaFaixa(
+			@RequestParam @NotNull @Min(1) Short numeroInicial,
+			@RequestParam @NotNull @Min(1) Short numeroFinal) {
+		return ResponseEntity.ok(baixarResultadoService.buscarConcursosSalvosNaFaixa(numeroInicial, numeroFinal));
+	}
+
+	@PostMapping("/salvar")
+	public ResponseEntity<Void> salvarResultado(
+			@RequestParam @NotNull @Min(1) Short numeroConcurso,
+			@RequestParam @NotBlank String modalidade) {
 		baixarResultadoService.salvarResultado(numeroConcurso, modalidade);
-	    return Response.noContent().build();
+		return ResponseEntity.noContent().build();
 	}
-
 }

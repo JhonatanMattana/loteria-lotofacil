@@ -2,8 +2,8 @@ package br.com.loteria.entidade;
 
 import java.time.LocalDate;
 
-import javax.persistence.Column;
-import javax.persistence.MappedSuperclass;
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
