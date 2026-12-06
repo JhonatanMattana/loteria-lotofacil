@@ -43,11 +43,10 @@ class LoteriaApplicationTest {
 	}
 
 	@Test
-	void permiteEndpointPublicoSemToken() {
+	void exigeTokenNaRotaDeTeste() {
 		ResponseEntity<String> response = restTemplate.getForEntity("/api/teste/nao-protegido", String.class);
 
-		assertEquals(HttpStatus.OK, response.getStatusCode());
-		assertEquals("Você não está autenticado! ", response.getBody());
+		assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
 	}
 
 	@Test
@@ -59,7 +58,7 @@ class LoteriaApplicationTest {
 	}
 
 	@Test
-	void permiteConsultasPublicasDeTendenciasMesmoComTokenInvalido() {
+	void exigeAutenticacaoNasConsultasDeIaMasPermiteConsultaDaHome() {
 		HttpHeaders headers = new HttpHeaders();
 		headers.setBearerAuth("token-expirado");
 		HttpEntity<Void> request = new HttpEntity<>(null, headers);
@@ -73,8 +72,8 @@ class LoteriaApplicationTest {
 		ResponseEntity<String> respostaUltimoConcurso = restTemplate.exchange(
 				"/api/sorteio-lotofacil/buscar-ultimo-sorteio", HttpMethod.GET, request, String.class);
 
-		assertEquals(HttpStatus.NOT_FOUND, respostaTendencias.getStatusCode());
-		assertEquals(HttpStatus.NOT_FOUND, respostaClassificacao.getStatusCode());
+		assertEquals(HttpStatus.UNAUTHORIZED, respostaTendencias.getStatusCode());
+		assertEquals(HttpStatus.UNAUTHORIZED, respostaClassificacao.getStatusCode());
 		assertEquals(HttpStatus.NOT_FOUND, respostaUltimoConcurso.getStatusCode());
 	}
 }

@@ -35,11 +35,8 @@ public class AuthFilter extends OncePerRequestFilter {
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
 		String path = request.getServletPath();
-		// Skip token parsing for the public lottery data endpoints below.
+		// The latest draw is public data used by the unauthenticated home page.
 		return path.startsWith("/api/auth/")
-				|| path.equals("/api/teste/nao-protegido")
-				|| path.equals("/api/ia/regressao-tendencias-lotofacil")
-				|| path.equals("/api/ia/classificacao-lotofacil")
 				|| path.equals("/api/sorteio-lotofacil/buscar-ultimo-sorteio");
 	}
 

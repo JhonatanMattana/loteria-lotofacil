@@ -26,11 +26,9 @@ public class SecurityConfig {
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(authorize -> authorize
-						// These read-only endpoints expose public lottery results.
-						.requestMatchers("/api/auth/**", "/api/teste/nao-protegido", "/swagger",
+						// The latest draw is public for the unauthenticated home page.
+						.requestMatchers("/api/auth/**", "/swagger",
 								"/api/swagger.json", "/swagger-ui/**",
-								"/api/ia/regressao-tendencias-lotofacil",
-								"/api/ia/classificacao-lotofacil",
 								"/api/sorteio-lotofacil/buscar-ultimo-sorteio")
 						.permitAll()
 						.anyRequest().authenticated())
