@@ -5,7 +5,9 @@ public enum HttpErrorStatusEnum {
     NOT_FOUND(404, "NOT_FOUND"),
     CONFLICT(409, "CONFLICT"),
     UNPROCESSABLE_ENTITY(422, "UNPROCESSABLE_ENTITY"),
-    INTERNAL_ERROR(500, "INTERNAL_ERROR");
+    INTERNAL_ERROR(500, "INTERNAL_ERROR"),
+    BAD_GATEWAY(502, "BAD_GATEWAY"),
+    GATEWAY_TIMEOUT(504, "GATEWAY_TIMEOUT");
 
 	private final int statusCode;
 	private final String descicao;

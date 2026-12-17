@@ -1,5 +1,6 @@
 package br.com.loteria.ia.service;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +53,7 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 				dados.todosAtributos(), dados.todosResultados());
 		List<ClassificacaoDezenaDTO> classificacoes = IntStream.range(0, TOTAL_DEZENAS)
 				.mapToObj(dezena -> classificarDezena(modeloFinal,
-						criarAtributosParaConcurso(dados.presencas(), dados.presencas().length, dezena), dezena + 1))
+						dados.atributosProximo()[dezena], dezena + 1))
 				.sorted(Comparator.comparingDouble(ClassificacaoDezenaDTO::getProbabilidadePresencaPercentual)
 						.reversed())
 				.collect(Collectors.toList());
@@ -79,15 +80,17 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 
 		int primeiroConcursoTeste = JANELA_HISTORICO
 				+ (int) Math.floor((presencas.length - JANELA_HISTORICO) * 0.7);
-		double[][] atributosTreino = criarAtributos(presencas, JANELA_HISTORICO, primeiroConcursoTeste);
-		int[] resultadosTreino = criarResultados(presencas, JANELA_HISTORICO, primeiroConcursoTeste);
-		double[][] atributosTeste = criarAtributos(presencas, primeiroConcursoTeste, presencas.length);
-		int[] resultadosTeste = criarResultados(presencas, primeiroConcursoTeste, presencas.length);
-		double[][] todosAtributos = criarAtributos(presencas, JANELA_HISTORICO, presencas.length);
-		int[] todosResultados = criarResultados(presencas, JANELA_HISTORICO, presencas.length);
+		int corte = (primeiroConcursoTeste - JANELA_HISTORICO) * TOTAL_DEZENAS;
+		int linhas = (presencas.length - JANELA_HISTORICO) * TOTAL_DEZENAS;
+		double[][] atributos = new double[linhas][];
+		int[] resultadosTreinoETeste = new int[linhas];
+		double[][] proximo = new double[TOTAL_DEZENAS][];
+		preencherAmostras(presencas, atributos, resultadosTreinoETeste, proximo);
+
 		return new DadosTreinamento(concursoDe, concursoAte, primeiroConcursoTeste, presencas,
-				atributosTreino, resultadosTreino, atributosTeste, resultadosTeste,
-				todosAtributos, todosResultados);
+				Arrays.copyOf(atributos, corte), Arrays.copyOf(resultadosTreinoETeste, corte),
+				Arrays.copyOfRange(atributos, corte, linhas), Arrays.copyOfRange(resultadosTreinoETeste, corte, linhas),
+				atributos, resultadosTreinoETeste, proximo);
 	}
 
 	private void validarPeriodo(Integer concursoDe, Integer concursoAte) {
@@ -159,50 +162,45 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 		return presencas;
 	}
 
-	private double[][] criarAtributos(boolean[][] presencas, int concursoInicial, int concursoFinal) {
-		double[][] atributos = new double[(concursoFinal - concursoInicial) * TOTAL_DEZENAS][QUANTIDADE_ATRIBUTOS];
+	private void preencherAmostras(boolean[][] presencas, double[][] atributos, int[] resultados,
+			double[][] proximo) {
+		int[] janelas = {10, 30, JANELA_HISTORICO};
+		int[][] contagens = new int[janelas.length][TOTAL_DEZENAS];
+		int[] ultimaPresenca = new int[TOTAL_DEZENAS];
+		Arrays.fill(ultimaPresenca, -JANELA_HISTORICO);
 		int linha = 0;
-		for (int concurso = concursoInicial; concurso < concursoFinal; concurso++) {
+		for (int concurso = 0; concurso <= presencas.length; concurso++) {
 			for (int dezena = 0; dezena < TOTAL_DEZENAS; dezena++) {
-				atributos[linha++] = criarAtributosParaConcurso(presencas, concurso, dezena);
-			}
-		}
-		return atributos;
-	}
-
-	private int[] criarResultados(boolean[][] presencas, int concursoInicial, int concursoFinal) {
-		int[] resultados = new int[(concursoFinal - concursoInicial) * TOTAL_DEZENAS];
-		int linha = 0;
-		for (int concurso = concursoInicial; concurso < concursoFinal; concurso++) {
-			for (int dezena = 0; dezena < TOTAL_DEZENAS; dezena++) {
-				resultados[linha++] = presencas[concurso][dezena] ? 1 : 0;
-			}
-		}
-		return resultados;
-	}
-
-	private double[] criarAtributosParaConcurso(boolean[][] presencas, int concurso, int dezena) {
-		double[] atributos = new double[QUANTIDADE_ATRIBUTOS];
-		int[] janelas = { 10, 30, JANELA_HISTORICO };
-		for (int indiceJanela = 0; indiceJanela < janelas.length; indiceJanela++) {
-			int ocorrencias = 0;
-			for (int indice = concurso - janelas[indiceJanela]; indice < concurso; indice++) {
-				if (presencas[indice][dezena]) {
-					ocorrencias++;
+				// A linha do alvo usa exclusivamente os concursos anteriores.
+				if (concurso >= JANELA_HISTORICO) {
+					double[] valores = new double[QUANTIDADE_ATRIBUTOS];
+					for (int j = 0; j < janelas.length; j++) {
+						valores[j] = (double) contagens[j][dezena] / janelas[j];
+					}
+					valores[3] = (double) Math.min(concurso - ultimaPresenca[dezena], JANELA_HISTORICO)
+							/ JANELA_HISTORICO;
+					valores[4] = (double) (dezena + 1) / TOTAL_DEZENAS;
+					if (concurso == presencas.length) {
+						proximo[dezena] = valores;
+						continue;
+					}
+					atributos[linha] = valores;
+					resultados[linha++] = presencas[concurso][dezena] ? 1 : 0;
+				}
+				if (presencas[concurso][dezena]) {
+					ultimaPresenca[dezena] = concurso;
+				}
+				for (int j = 0; j < janelas.length; j++) {
+					if (presencas[concurso][dezena]) {
+						contagens[j][dezena]++;
+					}
+					int sai = concurso - janelas[j];
+					if (sai >= 0 && presencas[sai][dezena]) {
+						contagens[j][dezena]--;
+					}
 				}
 			}
-			atributos[indiceJanela] = (double) ocorrencias / janelas[indiceJanela];
 		}
-
-		int concursosDesdePresenca = 1;
-		while (concursosDesdePresenca <= JANELA_HISTORICO
-				&& !presencas[concurso - concursosDesdePresenca][dezena]) {
-			concursosDesdePresenca++;
-		}
-		atributos[3] = (double) Math.min(concursosDesdePresenca, JANELA_HISTORICO)
-				/ JANELA_HISTORICO;
-		atributos[4] = (double) (dezena + 1) / TOTAL_DEZENAS;
-		return atributos;
 	}
 
 	private double calcularAcuracia(LogisticRegression modelo, double[][] atributos, int[] resultados) {
@@ -246,6 +244,7 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 			double[][] atributosTeste,
 			int[] resultadosTeste,
 			double[][] todosAtributos,
-			int[] todosResultados) {
+			int[] todosResultados,
+			double[][] atributosProximo) {
 	}
 }

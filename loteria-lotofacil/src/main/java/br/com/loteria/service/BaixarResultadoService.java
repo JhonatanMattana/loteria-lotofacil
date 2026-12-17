@@ -19,10 +19,8 @@ import br.com.loteria.service.local.BaixarResultadoServiceLocal;
 import br.com.loteria.service.local.ConcursoServiceLocal;
 import br.com.loteria.util.DateUtil;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Transactional
 public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 
 	private final BaixarResultadoRepositoryLocal baixarResultadoRepository;
@@ -43,14 +41,10 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 
 	@Override
 	public VerificarSorteioSiteDTO verificarSorteioSite(Integer numeroConcurso, String modalidade) {
-		try {
-			lotofacilClient.verificarSorteioSite(numeroConcurso, modalidade);
-			String message = String.format("Sorteio da %s, número %d, está disponível!", modalidade, numeroConcurso);
-			return new VerificarSorteioSiteDTO(message);
-		} catch (Exception e) {
-			String message = String.format("Sorteio da %s, número %d, não está disponível!", modalidade, numeroConcurso);
-			return new VerificarSorteioSiteDTO(message);
-		}
+		boolean disponivel = lotofacilClient.verificarSorteioSite(numeroConcurso, modalidade);
+		String estado = disponivel ? "está disponível" : "não está disponível";
+		return new VerificarSorteioSiteDTO(
+				String.format("Sorteio da %s, número %d, %s!", modalidade, numeroConcurso, estado), disponivel);
 	}
 
 	@Override
@@ -68,12 +62,8 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 	public void salvarResultado(Short numeroConcurso, String modalidade) {
 		validarSalvarResultado(numeroConcurso);
 		BaixarResultadoDTO dto = lotofacilClient.buscarResultado(numeroConcurso.intValue(), modalidade);
-		validarResultadoConsultado(numeroConcurso, dto);
-		
-        ConcursoLotofacil concurso = montarObjetoParaSalvar(dto);
-
-        baixarResultadoRepository.salvarConcurso(concurso);
-    }
+		baixarResultadoRepository.salvarConcurso(montarObjetoParaSalvar(dto));
+	}
 	
 	private void validarSalvarResultado(Short numeroConcurso) {
 		Optional<ConcursoLotofacil> concursoOptional = concursoService.buscarPorNumeroConcurso(numeroConcurso);
@@ -83,13 +73,6 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 			throw new LoteriaException(message, HttpErrorStatusEnum.CONFLICT);
 		}
 		
-	}
-
-	private void validarResultadoConsultado(Short numeroConcurso, BaixarResultadoDTO dto) {
-		if (dto == null || dto.getNumero() == null || !numeroConcurso.equals(dto.getNumero())) {
-			String message = String.format("A API da Caixa não retornou o resultado esperado para o concurso N° \"%d\".", numeroConcurso);
-			throw new LoteriaException(message, HttpErrorStatusEnum.INTERNAL_ERROR);
-		}
 	}
 
 	private ConcursoLotofacil montarObjetoParaSalvar(BaixarResultadoDTO dto) {
@@ -144,20 +127,13 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
         concurso.setSorteioLotofacil(sorteio);
         sorteio.setConcursoLotofacil(concurso);
 
-        if (dto.getDezenasSorteadasOrdemSorteio() != null) {
-        	Byte ordem = 1;
-            for (Byte dezena : dto.getDezenasSorteadasOrdemSorteio()) {
-
-                DezenaSorteioLotofacil dezenaSorteioLotofacil = new DezenaSorteioLotofacil();
-
-                dezenaSorteioLotofacil.setDezena(dezena);
-                dezenaSorteioLotofacil.setOrdem(ordem);
-                dezenaSorteioLotofacil.setDataSorteio(DateUtil.converterParaLocalDate(dto.getDataApuracao()));
-
-                sorteio.addDezenasLotofacil(dezenaSorteioLotofacil);
-                
-                ordem++;
-            }
+        byte ordem = 1;
+        for (Byte dezena : dto.getDezenasSorteadasOrdemSorteio()) {
+            DezenaSorteioLotofacil item = new DezenaSorteioLotofacil();
+            item.setDezena(dezena);
+            item.setOrdem(ordem++);
+            item.setDataSorteio(dataApuracao);
+            sorteio.addDezenasLotofacil(item);
         }
 		return concurso;
 	}

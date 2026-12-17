@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.OptBoolean;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import br.com.loteria.enums.ModalidadeEnum;
@@ -31,10 +32,10 @@ public class BaixarResultadoDTO implements Serializable {
     
     private ModalidadeEnum modalidade;
     
-    @JsonFormat(pattern = "dd/MM/yyyy")
+    @JsonFormat(pattern = "dd/MM/yyyy", timezone = "UTC", lenient = OptBoolean.FALSE)
 	private Date dataProximoConcurso;
     
-    @JsonFormat(pattern = "dd/MM/yyyy")
+    @JsonFormat(pattern = "dd/MM/yyyy", timezone = "UTC", lenient = OptBoolean.FALSE)
     private Date dataApuracao;
     
     private String diaApuracao;

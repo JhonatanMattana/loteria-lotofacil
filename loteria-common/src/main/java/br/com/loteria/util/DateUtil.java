@@ -1,7 +1,7 @@
 package br.com.loteria.util;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.TextStyle;
 import java.util.Date;
 import java.util.Locale;
@@ -16,7 +16,7 @@ public final class DateUtil {
 	    }
 
 	    return date.toInstant()
-	            .atZone(ZoneId.systemDefault())
+	            .atZone(ZoneOffset.UTC)
 	            .toLocalDate();
 	}
 

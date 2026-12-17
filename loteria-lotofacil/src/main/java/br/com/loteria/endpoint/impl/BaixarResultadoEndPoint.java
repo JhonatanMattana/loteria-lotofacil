@@ -29,14 +29,14 @@ public class BaixarResultadoEndPoint {
 
 	@GetMapping("/verificar-sorteio")
 	public ResponseEntity<VerificarSorteioSiteDTO> verificarSorteioSite(
-			@RequestParam @NotNull Integer numeroConcurso,
+			@RequestParam @NotNull @Min(1) Integer numeroConcurso,
 			@RequestParam @NotBlank String modalidade) {
 		return ResponseEntity.ok(baixarResultadoService.verificarSorteioSite(numeroConcurso, modalidade));
 	}
 
 	@GetMapping("/por-numero-concurso")
 	public ResponseEntity<BaixarResultadoDTO> porNumeroConcurso(
-			@RequestParam @NotNull Integer numeroConcurso,
+			@RequestParam @NotNull @Min(1) Integer numeroConcurso,
 			@RequestParam @NotBlank String modalidade) {
 		return ResponseEntity.ok(baixarResultadoService.porNumeroConcurso(numeroConcurso, modalidade));
 	}

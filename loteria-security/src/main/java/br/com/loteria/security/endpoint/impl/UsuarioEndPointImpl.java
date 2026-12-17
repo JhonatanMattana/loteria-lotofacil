@@ -24,6 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/usuario")
 public class UsuarioEndPointImpl {
 
+	public record UsuarioResposta(String usuario) {}
+
 	private final UsuarioService usuarioService;
 
 	public UsuarioEndPointImpl(UsuarioService usuarioService) {
@@ -31,29 +33,29 @@ public class UsuarioEndPointImpl {
 	}
 
 	@GetMapping
-	public ResponseEntity<UsuarioDTO> find(@RequestParam("usuario") String usuario) {
+	public ResponseEntity<UsuarioResposta> find(@RequestParam("usuario") String usuario) {
 		Usuario usuarioConsultado = usuarioService.getUsuario(usuario);
-		return ResponseEntity.ok(new UsuarioDTO(usuarioConsultado.getUsuario(), usuarioConsultado.getSenha()));
+		return ResponseEntity.ok(new UsuarioResposta(usuarioConsultado.getUsuario()));
 	}
 
 	@GetMapping("/findbyid")
-	public ResponseEntity<UsuarioDTO> findById(@RequestParam("id") Long id) {
+	public ResponseEntity<UsuarioResposta> findById(@RequestParam("id") Long id) {
 		Usuario usuario = usuarioService.getById(id);
-		return ResponseEntity.ok(new UsuarioDTO(usuario.getUsuario(), usuario.getSenha()));
+		return ResponseEntity.ok(new UsuarioResposta(usuario.getUsuario()));
 	}
 
 	@GetMapping("/findall")
-	public ResponseEntity<List<UsuarioDTO>> findAll() {
-		List<UsuarioDTO> dtos = usuarioService.findAll().stream()
-				.map(usuario -> new UsuarioDTO(usuario.getUsuario(), usuario.getSenha()))
+	public ResponseEntity<List<UsuarioResposta>> findAll() {
+		List<UsuarioResposta> dtos = usuarioService.findAll().stream()
+				.map(usuario -> new UsuarioResposta(usuario.getUsuario()))
 				.toList();
 		return ResponseEntity.ok(dtos);
 	}
 
 	@PostMapping
-	public ResponseEntity<UsuarioDTO> criarNovo(@Valid @NotNull @RequestBody UsuarioDTO usuario) {
+	public ResponseEntity<UsuarioResposta> criarNovo(@Valid @NotNull @RequestBody UsuarioDTO usuario) {
 		Usuario criado = usuarioService.criarNovo(usuario);
-		return ResponseEntity.ok(new UsuarioDTO(criado.getUsuario(), criado.getSenha()));
+		return ResponseEntity.ok(new UsuarioResposta(criado.getUsuario()));
 	}
 
 	@DeleteMapping("/{usuario}")

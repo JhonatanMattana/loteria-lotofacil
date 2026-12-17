@@ -1,6 +1,7 @@
 package br.com.loteria.ia.service;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
@@ -32,6 +33,42 @@ public class ClassificacaoLotofacilServiceTest {
 				item.getProbabilidadePresencaPercentual() >= 0
 						&& item.getProbabilidadePresencaPercentual() <= 100
 						&& item.getClassificacao() != null));
+	}
+
+	@Test
+	public void janelasMoveisEquivalemAContagemDiretaInclusiveNoCorteENoProximoConcurso() {
+		var service = new ClassificacaoLotofacilService(
+				(numero, inicio, fim, ganhador, filtro, ordenacao) -> criarResultados(inicio, fim));
+		var dados = service.prepararDados(101, 230);
+		boolean[][] p = dados.presencas();
+		int linha = 0;
+		for (int alvo = 50; alvo <= p.length; alvo++) {
+			for (int d = 0; d < 25; d++) {
+				double[] esperado = new double[5];
+				int coluna = 0;
+				for (int janela : new int[]{10, 30, 50}) {
+					int total = 0;
+					for (int i = alvo - janela; i < alvo; i++) {
+						if (p[i][d]) total++;
+					}
+					esperado[coluna++] = (double) total / janela;
+				}
+				int atraso = 1;
+				while (atraso < 50 && !p[alvo - atraso][d]) atraso++;
+				esperado[3] = atraso / 50.0;
+				esperado[4] = (d + 1) / 25.0;
+				if (alvo == p.length) {
+					assertArrayEquals(esperado, dados.atributosProximo()[d], 0);
+					continue;
+				}
+				boolean treino = alvo < dados.primeiroConcursoTeste();
+				int indice = treino ? linha : linha - dados.atributosTreino().length;
+				assertArrayEquals(esperado, dados.todosAtributos()[linha], 0);
+				assertArrayEquals(esperado, (treino ? dados.atributosTreino() : dados.atributosTeste())[indice], 0);
+				assertEquals(p[alvo][d] ? 1 : 0, dados.todosResultados()[linha++]);
+				assertEquals(p[alvo][d] ? 1 : 0, (treino ? dados.resultadosTreino() : dados.resultadosTeste())[indice]);
+			}
+		}
 	}
 
 	@Test(expected = LoteriaException.class)
