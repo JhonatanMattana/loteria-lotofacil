@@ -36,6 +36,9 @@ public class RegressaoTendenciasLotofacilServiceTest {
 		TendenciaDezenaDTO crescente = resultado.getTendencias().stream()
 				.filter(item -> item.getDezena() == 16).findFirst().orElseThrow();
 		assertTrue(decrescente.getVariacaoPor100Concursos() < 0);
+		assertTrue(decrescente.getLimiteSuperior() < 0);
+		assertTrue(crescente.getLimiteInferior() > 0);
+		assertTrue(resultado.getTendencias().stream().anyMatch(t -> "Inconclusiva".equals(t.getClassificacao())));
 		assertTrue(crescente.getVariacaoPor100Concursos() > 0);
 		assertTrue(decrescente.getrQuadrado() > 0);
 		assertTrue(crescente.getrQuadrado() > 0);

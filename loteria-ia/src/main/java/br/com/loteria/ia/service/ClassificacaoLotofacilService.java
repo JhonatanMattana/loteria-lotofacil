@@ -12,7 +12,6 @@ import java.util.stream.IntStream;
 
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.enums.HttpErrorStatusEnum;
-import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.ia.dto.ClassificacaoLotofacilDTO;
 import br.com.loteria.ia.dto.ClassificacaoLotofacilDTO.ClassificacaoDezenaDTO;
@@ -73,9 +72,7 @@ public class ClassificacaoLotofacilService implements ClassificacaoLotofacilServ
 
 	DadosTreinamento prepararDados(Integer concursoDe, Integer concursoAte) {
 		validarPeriodo(concursoDe, concursoAte);
-		List<DezenaSorteioLotofacilDTO> resultados = dezenasService.buscarDezenas(null,
-				concursoDe.shortValue(), concursoAte.shortValue(), null, null,
-				OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
+		List<DezenaSorteioLotofacilDTO> resultados = dezenasService.buscarParaAnalise(concursoDe.shortValue(), concursoAte.shortValue());
 		boolean[][] presencas = organizarResultados(concursoDe, concursoAte, resultados);
 
 		int primeiroConcursoTeste = JANELA_HISTORICO

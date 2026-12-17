@@ -3,6 +3,10 @@ package br.com.loteria.ia.dto;
 import java.util.List;
 
 public class AgrupamentoPadroesLotofacilDTO {
+	public record Qualidade(double silhueta, double estabilidade, int amostra, double[] varianciaPorFamilia) {}
+	private Qualidade qualidade;
+	public Qualidade getQualidade() { return qualidade; }
+	public void setQualidade(Qualidade valor) { qualidade = valor; }
 
 	private int concursoDe;
 	private int concursoAte;

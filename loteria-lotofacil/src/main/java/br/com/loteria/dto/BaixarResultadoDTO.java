@@ -23,6 +23,7 @@ public class BaixarResultadoDTO implements Serializable {
 	private static final long serialVersionUID = 1L;
 	
 	private Short numero;
+    private String previaId;
 	
 	private boolean acumulado;
 	

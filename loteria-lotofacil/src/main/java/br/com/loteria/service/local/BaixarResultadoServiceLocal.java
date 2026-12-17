@@ -9,5 +9,9 @@ public interface BaixarResultadoServiceLocal {
 	BaixarResultadoDTO porNumeroConcurso(Integer numero, String modalidade);
 	VerificarSorteioSiteDTO verificarSorteioSite(Integer numeroConcurso, String modalidade);
 	List<Short> buscarConcursosSalvosNaFaixa(Short numeroInicial, Short numeroFinal);
-	void salvarResultado(Short numeroConcurso, String modalidade);
+	default void salvarResultado(Short numeroConcurso, String modalidade) {
+		salvarResultado(numeroConcurso, modalidade, null);
+	}
+
+	void salvarResultado(Short numeroConcurso, String modalidade, String previaId);
 }

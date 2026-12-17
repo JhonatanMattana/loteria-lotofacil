@@ -14,7 +14,6 @@ import java.util.stream.IntStream;
 
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.enums.HttpErrorStatusEnum;
-import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.ia.dto.AgrupamentoPadroesLotofacilDTO;
 import br.com.loteria.ia.dto.AgrupamentoPadroesLotofacilDTO.ClusterDTO;
@@ -53,9 +52,7 @@ public class AgrupamentoPadroesLotofacilService implements AgrupamentoPadroesLot
 	public AgrupamentoPadroesLotofacilDTO agrupar(
 			Integer concursoDe, Integer concursoAte, Integer quantidadeClusters) {
 		validarParametros(concursoDe, concursoAte, quantidadeClusters);
-		List<DezenaSorteioLotofacilDTO> dados = dezenasService.buscarDezenas(null,
-				concursoDe.shortValue(), concursoAte.shortValue(), null, null,
-				OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
+		List<DezenaSorteioLotofacilDTO> dados = dezenasService.buscarParaAnalise(concursoDe.shortValue(), concursoAte.shortValue());
 		Map<Integer, Set<Integer>> dezenasPorConcurso = organizarResultados(concursoDe, concursoAte, dados);
 		List<ConcursoPadrao> concursos = criarPadroes(dezenasPorConcurso);
 
@@ -76,8 +73,10 @@ public class AgrupamentoPadroesLotofacilService implements AgrupamentoPadroesLot
 		double[][] atributos = concursos.stream()
 				.map(ConcursoPadrao::atributos)
 				.toArray(double[][]::new);
-		KMeans modelo = KMeans.fit(atributos, quantidadeClusters, 100, 1E-4);
-		return montarResultado(concursoDe, concursoAte, quantidadeClusters, concursos, dezenasPorConcurso, modelo);
+		var ajuste = DiagnosticoGrupos.ajustar(atributos, quantidadeClusters);
+		var resultado = montarResultado(concursoDe, concursoAte, quantidadeClusters, concursos, dezenasPorConcurso, ajuste.modelo());
+		resultado.setQualidade(ajuste.qualidade());
+		return resultado;
 	}
 
 	private void validarParametros(Integer concursoDe, Integer concursoAte, Integer quantidadeClusters) {

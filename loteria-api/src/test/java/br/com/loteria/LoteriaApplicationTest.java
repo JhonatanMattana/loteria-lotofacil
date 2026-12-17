@@ -23,9 +23,70 @@ import org.springframework.http.ResponseEntity;
 		"spring.datasource.driver-class-name=org.h2.Driver",
 		"spring.datasource.username=sa",
 		"spring.datasource.password=",
-		"spring.jpa.hibernate.ddl-auto=create-drop"
+		"spring.jpa.hibernate.ddl-auto=create-drop",
+		"spring.jpa.properties.hibernate.generate_statistics=true",
+		"logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF",
+		"loteria.acesso.administradores=gestor",
+		"loteria.acesso.importadores=importador",
+		"loteria.acesso.treinadores=treinador"
 })
 class LoteriaApplicationTest {
+
+	@org.springframework.test.context.bean.override.mockito.MockitoBean
+	private br.com.loteria.security.service.AuthService autenticacao;
+
+	@Autowired
+	private br.com.loteria.endpoint.impl.HistoricoLotofacilEndPoint historico;
+	@Autowired
+	private br.com.loteria.service.local.DezenaSorteioLotofacilServiceLocal dezenas;
+	@Autowired
+	private jakarta.persistence.EntityManagerFactory emf;
+
+	@Autowired
+	private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void historicoUsaDuasConsultasEProjecoesSaoValidas() {
+		jdbc.update("INSERT INTO CONCURSOLOTOFACIL (ID,NUMERO,MODALIDADE,ACUMULADO) SELECT X,X,'LOTOFACIL',FALSE FROM SYSTEM_RANGE(1,100)");
+		jdbc.update("INSERT INTO SORTEIOLOTOFACIL (ID,NUMERO,MODALIDADE,ID_CONCURSOLOTOFACIL) SELECT X,X,'LOTOFACIL',X FROM SYSTEM_RANGE(1,100)");
+		jdbc.update("INSERT INTO DEZENASORTEIOLOTOFACIL (ID_SORTEIOLOTOFACIL,DEZENA,ORDEM) SELECT s.id,d.X,d.X FROM SORTEIOLOTOFACIL s CROSS JOIN SYSTEM_RANGE(1,15) d");
+		jdbc.update("INSERT INTO LISTARATEIOPREMIOLOTOFACIL (ID_CONCURSOLOTOFACIL,FAIXA,DESCRICAO_FAIXA,NUMERO_DE_GANHADORES,VALOR_PREMIO) SELECT X,1,'15',1,100 FROM SYSTEM_RANGE(1,100)");
+		var estatisticas = emf.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+		estatisticas.clear();
+		var faixa = historico.consultar((short) 1, (short) 100);
+		assertEquals(100, faixa.size());
+		assertTrue(faixa.stream().allMatch(item -> item.dezenasLotofacil().size() == 15 && item.listaRateioPremio().size() == 1));
+		assertEquals(2, estatisticas.getPrepareStatementCount());
+		assertEquals(1500, dezenas.buscarParaAnalise((short) 1, (short) 120).size());
+		var pagina = dezenas.buscarDezenas(null, (short) 1, (short) 50, null, null,
+				br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
+		assertEquals(750, pagina.size());
+		assertEquals(4, estatisticas.getPrepareStatementCount());
+	}
+
+	@Test
+	void autorizaPorOperacao() {
+		for (String login : java.util.List.of("gestor", "importador", "treinador", "leitor")) {
+			var usuario = new br.com.loteria.security.entidade.Usuario();
+			usuario.setUsuario(login);
+			org.mockito.Mockito.when(autenticacao.validarToken(login)).thenReturn(usuario);
+			HttpHeaders headers = new HttpHeaders();
+			headers.setBearerAuth(login);
+			var pedido = new HttpEntity<Void>(null, headers);
+			boolean admin = login.equals("gestor");
+			assertEquals(admin ? 200 : 403, restTemplate.exchange("/api/usuario/findall",
+					HttpMethod.GET, pedido, String.class).getStatusCode().value());
+			assertEquals(admin || login.equals("importador") ? 200 : 403,
+					restTemplate.exchange("/api/baixar-resultado/concursos-salvos-na-faixa?numeroInicial=1&numeroFinal=2",
+							HttpMethod.GET, pedido, String.class).getStatusCode().value());
+			assertEquals(admin || login.equals("treinador") ? 400 : 403,
+					restTemplate.exchange("/api/ia/treinamento-avaliacao-lotofacil?concursoDe=1&concursoAte=2",
+							HttpMethod.POST, pedido, String.class).getStatusCode().value());
+			assertEquals(200, restTemplate.exchange("/api/sorteio-lotofacil/historico?inicio=1&fim=2",
+					HttpMethod.GET, pedido, String.class).getStatusCode().value());
+		}
+	}
 
 	@Autowired
 	private TestRestTemplate restTemplate;
@@ -65,6 +126,8 @@ class LoteriaApplicationTest {
 	@Test
 	void exigeAutenticacaoNasConsultasDeIaMasPermiteConsultaDaHome() {
 		HttpHeaders headers = new HttpHeaders();
+		org.mockito.Mockito.when(autenticacao.validarToken("token-expirado")).thenThrow(
+				new org.springframework.security.authentication.BadCredentialsException("Token expirado"));
 		headers.setBearerAuth("token-expirado");
 		HttpEntity<Void> request = new HttpEntity<>(null, headers);
 
@@ -102,6 +165,8 @@ class LoteriaApplicationTest {
 		avaliacao.setConcursosTreino(49);
 		avaliacao.setConcursosTeste(21);
 
+		avaliacao.setPrevisoes(java.util.List.of(new TreinamentoAvaliacaoLotofacilDTO.Previsao(
+				219, 218, "Uniforme", new double[25], new int[15], 9)));
 		modelosExecucoesService.registrar("usuario-historico-teste", avaliacao);
 
 		var historicoUsuario = modelosExecucoesService.consultar("usuario-historico-teste");
@@ -110,5 +175,9 @@ class LoteriaApplicationTest {
 		assertEquals(1, historicoUsuario.getExecucoes().size());
 		assertEquals(100, historicoUsuario.getExecucoes().get(0).getAvaliacao().getConcursoDe());
 		assertTrue(historicoOutroUsuario.getExecucoes().isEmpty());
+		Long id = historicoUsuario.getExecucoes().get(0).getId();
+		assertTrue(modelosExecucoesService.previsoes("usuario-historico-teste", id).contains("Uniforme"));
+		org.junit.jupiter.api.Assertions.assertThrows(br.com.loteria.exception.LoteriaException.class,
+				() -> modelosExecucoesService.previsoes("outro-usuario-historico-teste", id));
 	}
 }

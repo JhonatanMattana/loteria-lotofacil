@@ -18,6 +18,15 @@ public class AnaliseEstatisticaLotofacilServiceTest {
 			new AnaliseEstatisticaLotofacilService((numero, inicio, fim, ganhador, filtro, ordenacao) -> List.of());
 
 	@Test
+	public void caudaExtremaPermanecePositiva() {
+		var dados = new ArrayList<DezenaSorteioLotofacilDTO>();
+		for (int i = 1; i <= 100; i++) adicionarConcurso(dados, i, dezenasDeUmAte(15));
+		var valor = service.calcularEstatisticas(1, 100, dados).getFrequenciaDezenas().get(0).getPValorAjustado();
+		double esperado = 50 * Math.pow(0.6, 100);
+		assertEquals(esperado, valor, esperado * 1e-5);
+	}
+
+	@Test
 	public void calculaEstatisticasSmileEInformaConcursosAusentes() {
 		List<DezenaSorteioLotofacilDTO> dados = new ArrayList<>();
 		adicionarConcurso(dados, 100, dezenasDeUmAte(15));

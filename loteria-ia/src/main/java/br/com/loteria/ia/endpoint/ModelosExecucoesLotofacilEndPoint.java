@@ -19,6 +19,11 @@ public class ModelosExecucoesLotofacilEndPoint {
 		this.service = service;
 	}
 
+	@GetMapping(value = "/{id}/previsoes", produces = "application/json")
+	public String previsoes(@org.springframework.web.bind.annotation.PathVariable Long id, Principal principal) {
+		return service.previsoes(principal.getName(), id);
+	}
+
 	@GetMapping
 	public ResponseEntity<ModelosExecucoesLotofacilDTO> consultar(Principal principal) {
 		return ResponseEntity.ok(service.consultar(principal.getName()));

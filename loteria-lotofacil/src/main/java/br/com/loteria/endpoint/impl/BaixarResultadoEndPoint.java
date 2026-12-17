@@ -51,8 +51,9 @@ public class BaixarResultadoEndPoint {
 	@PostMapping("/salvar")
 	public ResponseEntity<Void> salvarResultado(
 			@RequestParam @NotNull @Min(1) Short numeroConcurso,
-			@RequestParam @NotBlank String modalidade) {
-		baixarResultadoService.salvarResultado(numeroConcurso, modalidade);
+			@RequestParam @NotBlank String modalidade,
+			@RequestParam(required = false) String previaId) {
+		baixarResultadoService.salvarResultado(numeroConcurso, modalidade, previaId);
 		return ResponseEntity.noContent().build();
 	}
 }

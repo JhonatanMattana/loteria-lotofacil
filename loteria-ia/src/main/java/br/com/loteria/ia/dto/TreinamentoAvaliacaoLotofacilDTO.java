@@ -2,6 +2,32 @@ package br.com.loteria.ia.dto;
 
 public class TreinamentoAvaliacaoLotofacilDTO {
 
+	public record FaixaCalibracao(int amostras, double mediaPrevista, double frequenciaReal) {}
+	public record Desempenho(String estrategia, int concursos, double mediaAcertos,
+			double precisao15, double percentualOnzeMais, int[] distribuicao, double brier,
+			double logLoss, double somaMediaProbabilidades, FaixaCalibracao[] calibracao,
+			double diferencaControle, double limiteInferior, double limiteSuperior) {}
+	public record Sensibilidade(String removido, double brier, double diferenca) {}
+	public record Validacao(String versao, String hashDados, long semente, String parametros,
+			int[] cortes, int inicioReserva, java.util.List<Desempenho> progressivo,
+			java.util.List<Desempenho> reserva, java.util.List<Sensibilidade> sensibilidade) {}
+	public record Previsao(int concurso, int treinoAte, String estrategia, double[] probabilidades,
+			int[] jogo, int acertos) {}
+
+	private int[] mascaras = new int[0];
+	@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+	public int[] getMascaras() { return mascaras; }
+	public void setMascaras(int[] valor) { mascaras = valor; }
+
+	private Validacao validacao;
+	@com.fasterxml.jackson.annotation.JsonIgnore
+	private java.util.List<Previsao> previsoes = java.util.List.of();
+
+	public Validacao getValidacao() { return validacao; }
+	public void setValidacao(Validacao valor) { validacao = valor; }
+	public java.util.List<Previsao> getPrevisoes() { return previsoes; }
+	public void setPrevisoes(java.util.List<Previsao> valor) { previsoes = valor; }
+
 	private int concursoDe;
 	private int concursoAte;
 	private int totalConcursos;

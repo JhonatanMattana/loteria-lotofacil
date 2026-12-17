@@ -32,6 +32,16 @@ public class ExecucaoAvaliacaoLotofacil extends BaseEntity {
 	@Column(name = "RESULTADO_JSON", nullable = false, columnDefinition = "TEXT")
 	private String resultadoJson;
 
+	@Column(name = "PREVISOES_JSON", columnDefinition = "LONGTEXT")
+	private String previsoesJson;
+
+	public void setPrevisoesJson(String previsoesJson) { this.previsoesJson = previsoesJson; }
+
+	public ExecucaoAvaliacaoLotofacil(Long id, String usuarioLogin, LocalDateTime dataExecucao, String resultadoJson) {
+		this(usuarioLogin, dataExecucao, resultadoJson);
+		this.id = id;
+	}
+
 	protected ExecucaoAvaliacaoLotofacil() {
 	}
 

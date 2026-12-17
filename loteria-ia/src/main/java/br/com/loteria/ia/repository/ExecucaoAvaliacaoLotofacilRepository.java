@@ -24,12 +24,17 @@ public class ExecucaoAvaliacaoLotofacilRepository {
 
 	public List<ExecucaoAvaliacaoLotofacil> buscarRecentesPorUsuario(String usuarioLogin) {
 		TypedQuery<ExecucaoAvaliacaoLotofacil> query = entityManager.createQuery(
-				"SELECT e FROM ExecucaoAvaliacaoLotofacil e "
+				"SELECT new br.com.loteria.ia.entidade.ExecucaoAvaliacaoLotofacil(e.id, e.usuarioLogin, e.dataExecucao, e.resultadoJson) FROM ExecucaoAvaliacaoLotofacil e "
 						+ "WHERE e.usuarioLogin = :usuarioLogin "
 						+ "ORDER BY e.dataExecucao DESC, e.id DESC",
 				ExecucaoAvaliacaoLotofacil.class);
 		query.setParameter("usuarioLogin", usuarioLogin);
 		query.setMaxResults(LIMITE_HISTORICO);
 		return query.getResultList();
+	}
+	public java.util.Optional<String> previsoes(String login, Long id) {
+		return entityManager.createQuery("select e.previsoesJson from ExecucaoAvaliacaoLotofacil e "
+				+ "where e.id = :id and e.usuarioLogin = :login and e.previsoesJson is not null", String.class)
+				.setParameter("id", id).setParameter("login", login).getResultList().stream().findFirst();
 	}
 }

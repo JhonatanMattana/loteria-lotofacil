@@ -1,6 +1,10 @@
 package br.com.loteria.service;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.UUID;
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import java.util.Optional;
 
 import br.com.loteria.api.LoteriaClient;
@@ -24,6 +28,8 @@ import org.springframework.stereotype.Service;
 public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 
 	private final BaixarResultadoRepositoryLocal baixarResultadoRepository;
+	private record Previa(BaixarResultadoDTO resultado, Instant expira) {}
+	private final LinkedHashMap<String, Previa> previas = new LinkedHashMap<>();
 	private final LoteriaClient lotofacilClient;
 	private final ConcursoServiceLocal concursoService;
 
@@ -36,7 +42,15 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 	
 	@Override
 	public BaixarResultadoDTO porNumeroConcurso(Integer numero, String modalidade) {
-		return lotofacilClient.buscarResultado(numero, modalidade);
+		var resultado = lotofacilClient.buscarResultado(numero, modalidade);
+		resultado.setPreviaId(UUID.randomUUID().toString());
+		synchronized (previas) {
+			var agora = Instant.now();
+			previas.values().removeIf(p -> !p.expira().isAfter(agora));
+			if (previas.size() >= 1000) previas.remove(previas.keySet().iterator().next());
+			previas.put(resultado.getPreviaId(), new Previa(resultado, agora.plusSeconds(900)));
+		}
+		return resultado;
 	}
 
 	@Override
@@ -59,10 +73,33 @@ public class BaixarResultadoService implements BaixarResultadoServiceLocal {
 	}
 	
 	@Override
-	public void salvarResultado(Short numeroConcurso, String modalidade) {
+	public void salvarResultado(Short numeroConcurso, String modalidade, String previaId) {
 		validarSalvarResultado(numeroConcurso);
-		BaixarResultadoDTO dto = lotofacilClient.buscarResultado(numeroConcurso.intValue(), modalidade);
-		baixarResultadoRepository.salvarConcurso(montarObjetoParaSalvar(dto));
+		BaixarResultadoDTO dto;
+		if (previaId == null) {
+			dto = lotofacilClient.buscarResultado(numeroConcurso.intValue(), modalidade);
+		} else {
+			synchronized (previas) {
+				var previa = previas.get(previaId);
+				if (previa == null || !previa.expira().isAfter(Instant.now())
+						|| !numeroConcurso.equals(previa.resultado().getNumero())
+						|| !previa.resultado().getModalidade().getDescricao().equalsIgnoreCase(modalidade)) {
+					throw new LoteriaException("Prévia inválida ou expirada. Baixe o resultado novamente.",
+							HttpErrorStatusEnum.UNPROCESSABLE_ENTITY);
+				}
+				dto = previa.resultado();
+			}
+		}
+		try {
+			baixarResultadoRepository.salvarConcurso(montarObjetoParaSalvar(dto));
+		} catch (DataIntegrityViolationException e) {
+			String causa = String.valueOf(e.getMostSpecificCause().getMessage()).toUpperCase(java.util.Locale.ROOT);
+			if (!causa.contains("UK_CONCURSOLF_NUM_MODALIDADE")) throw e;
+			throw new LoteriaException("Concurso já salvo.", HttpErrorStatusEnum.CONFLICT);
+		}
+		synchronized (previas) {
+			previas.remove(previaId);
+		}
 	}
 	
 	private void validarSalvarResultado(Short numeroConcurso) {

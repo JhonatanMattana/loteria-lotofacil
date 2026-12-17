@@ -34,7 +34,7 @@ public class ModelosExecucoesLotofacilService {
 					"Classificação binária",
 					"SMILE 3.1.0",
 					"Ensemble de 100 árvores para classificar presença. A avaliação usa divisão "
-							+ "cronológica e o mesmo conjunto de atributos da regressão logística."));
+							+ "cronológica progressiva em três blocos e o mesmo conjunto de atributos da regressão logística."));
 
 	private final ExecucaoAvaliacaoLotofacilRepository repository;
 	private final ObjectMapper objectMapper;
@@ -49,13 +49,28 @@ public class ModelosExecucoesLotofacilService {
 	@Transactional
 	public void registrar(String usuarioLogin, TreinamentoAvaliacaoLotofacilDTO avaliacao) {
 		try {
-			String resultadoJson = objectMapper.writeValueAsString(avaliacao);
-			repository.salvar(new ExecucaoAvaliacaoLotofacil(
-					usuarioLogin, LocalDateTime.now(), resultadoJson));
+			com.fasterxml.jackson.databind.node.ObjectNode resumo = objectMapper.valueToTree(avaliacao);
+			resumo.remove("mascaras");
+			String resultadoJson = objectMapper.writeValueAsString(resumo);
+			var execucao = new ExecucaoAvaliacaoLotofacil(usuarioLogin, LocalDateTime.now(), resultadoJson);
+			if (!avaliacao.getPrevisoes().isEmpty()) {
+				var arquivo = objectMapper.createObjectNode();
+				arquivo.set("avaliacao", resumo);
+				arquivo.set("mascaras", objectMapper.valueToTree(avaliacao.getMascaras()));
+				arquivo.set("previsoes", objectMapper.valueToTree(avaliacao.getPrevisoes()));
+				execucao.setPrevisoesJson(objectMapper.writeValueAsString(arquivo));
+			}
+			repository.salvar(execucao);
 		} catch (JsonProcessingException e) {
 			throw new LoteriaException("Não foi possível registrar a execução dos modelos.",
 					HttpErrorStatusEnum.INTERNAL_ERROR);
 		}
+	}
+
+	@Transactional(readOnly = true)
+	public String previsoes(String login, Long id) {
+		return repository.previsoes(login, id).orElseThrow(() ->
+				new LoteriaException("Previsões indisponíveis.", HttpErrorStatusEnum.NOT_FOUND));
 	}
 
 	@Transactional(readOnly = true)

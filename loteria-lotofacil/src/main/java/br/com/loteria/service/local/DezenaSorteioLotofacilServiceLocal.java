@@ -11,4 +11,8 @@ public interface DezenaSorteioLotofacilServiceLocal {
 			Short numeroConcursoAte, Boolean teveGanhadorPremioPrincipal,
 			FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal,
 			OrdenacaoDezenaLotofacilEnum ordenacao);
+
+	default List<DezenaSorteioLotofacilDTO> buscarParaAnalise(Short inicio, Short fim) {
+		return buscarDezenas(null, inicio, fim, null, null, OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
+	}
 }

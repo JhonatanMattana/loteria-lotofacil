@@ -1,10 +1,8 @@
 package br.com.loteria.service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
-import br.com.loteria.entidade.DezenaSorteioLotofacil;
 import br.com.loteria.enums.FiltroGanhadoresPremioPrincipalEnum;
 import br.com.loteria.enums.HttpErrorStatusEnum;
 import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
@@ -15,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class DezenaSorteioLotofacilService implements DezenaSorteioLotofacilServiceLocal {
 
 	private final DezenaSorteioLotofacilRepositoryLocal repository;
@@ -38,8 +36,7 @@ public class DezenaSorteioLotofacilService implements DezenaSorteioLotofacilServ
 					HttpErrorStatusEnum.BAD_REQUEST);
 		}
 		return repository.buscarDezenas(numeroConcurso, numeroConcursoDe, numeroConcursoAte,
-				teveGanhadorPremioPrincipal, filtroGanhadoresPremioPrincipal, ordenacao)
-				.stream().map(this::converterParaDTO).collect(Collectors.toList());
+				teveGanhadorPremioPrincipal, filtroGanhadoresPremioPrincipal, ordenacao);
 	}
 
 	private void validarFiltros(Short numeroConcurso, Short numeroConcursoDe, Short numeroConcursoAte) {
@@ -55,22 +52,17 @@ public class DezenaSorteioLotofacilService implements DezenaSorteioLotofacilServ
 		if (numeroConcurso != null && numeroConcurso < 1) {
 			throw new LoteriaException("O número do concurso deve ser positivo.", HttpErrorStatusEnum.BAD_REQUEST);
 		}
+		if (numeroConcursoDe != null && numeroConcursoAte - numeroConcursoDe >= 5000) {
+			throw new LoteriaException("Use faixas de até 5000 concursos.", HttpErrorStatusEnum.BAD_REQUEST);
+		}
 		if (numeroConcursoDe != null && (numeroConcursoDe < 1 || numeroConcursoAte < numeroConcursoDe)) {
 			throw new LoteriaException("A faixa de concursos informada é inválida.", HttpErrorStatusEnum.BAD_REQUEST);
 		}
 	}
 
-	private DezenaSorteioLotofacilDTO converterParaDTO(DezenaSorteioLotofacil entidade) {
-		DezenaSorteioLotofacilDTO dto = new DezenaSorteioLotofacilDTO();
-		dto.setId(entidade.getId());
-		dto.setDezena(entidade.getDezena());
-		dto.setOrdem(entidade.getOrdem());
-		dto.setDataSorteio(entidade.getDataSorteio());
-		var concurso = entidade.getSorteioLotofacil().getConcursoLotofacil();
-		dto.setNumeroConcurso(concurso.getNumero());
-		dto.setTeveGanhadorPremioPrincipal(concurso.getTeveGanhadorPremioPrincipal() != null
-				? concurso.getTeveGanhadorPremioPrincipal()
-				: !concurso.isAcumulado());
-		return dto;
+	@Override
+	public List<DezenaSorteioLotofacilDTO> buscarParaAnalise(Short inicio, Short fim) {
+		validarFiltros(null, inicio, fim);
+		return repository.buscarParaAnalise(inicio, fim);
 	}
 }

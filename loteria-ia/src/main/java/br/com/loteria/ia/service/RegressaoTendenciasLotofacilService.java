@@ -11,7 +11,6 @@ import java.util.stream.IntStream;
 
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.enums.HttpErrorStatusEnum;
-import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.ia.dto.RegressaoTendenciasLotofacilDTO;
 import br.com.loteria.ia.dto.RegressaoTendenciasLotofacilDTO.TendenciaDezenaDTO;
@@ -41,9 +40,7 @@ public class RegressaoTendenciasLotofacilService implements RegressaoTendenciasL
 	@Override
 	public RegressaoTendenciasLotofacilDTO analisar(Integer concursoDe, Integer concursoAte) {
 		validarPeriodo(concursoDe, concursoAte);
-		List<DezenaSorteioLotofacilDTO> dados = dezenasService.buscarDezenas(null,
-				concursoDe.shortValue(), concursoAte.shortValue(), null, null,
-				OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
+		List<DezenaSorteioLotofacilDTO> dados = dezenasService.buscarParaAnalise(concursoDe.shortValue(), concursoAte.shortValue());
 		return calcularTendencias(concursoDe, concursoAte, dados);
 	}
 
@@ -160,17 +157,20 @@ public class RegressaoTendenciasLotofacilService implements RegressaoTendenciasL
 		resultado.setPercentualObservado((double) ocorrencias / totalConcursos * 100);
 		resultado.setVariacaoPor100Concursos(variacaoPor100Concursos);
 		resultado.setrQuadrado(Math.max(0, Math.min(1, rQuadrado)));
-		resultado.setClassificacao(classificar(variacaoPor100Concursos));
+		// Hoeffding para a soma ponderada de indicadores independentes, com Bonferroni para 25 dezenas.
+		double media = MathEx.mean(concursos);
+		double sxx = 0;
+		for (double x : concursos) sxx += (x - media) * (x - media);
+		double margem = 10000 * Math.sqrt(Math.log(2 * TOTAL_DEZENAS / 0.05) / (2 * sxx));
+		double inferior = variacaoPor100Concursos - margem;
+		double superior = variacaoPor100Concursos + margem;
+		resultado.setLimiteInferior(inferior);
+		resultado.setLimiteSuperior(superior);
+		String classificacao = "Inconclusiva";
+		if (inferior >= LIMITE_TENDENCIA_PERCENTUAL) classificacao = "Crescente";
+		else if (superior <= -LIMITE_TENDENCIA_PERCENTUAL) classificacao = "Decrescente";
+		else if (inferior > -LIMITE_TENDENCIA_PERCENTUAL && superior < LIMITE_TENDENCIA_PERCENTUAL) classificacao = "Estável";
+		resultado.setClassificacao(classificacao);
 		return resultado;
-	}
-
-	private String classificar(double variacaoPor100Concursos) {
-		if (variacaoPor100Concursos >= LIMITE_TENDENCIA_PERCENTUAL) {
-			return "Crescente";
-		}
-		if (variacaoPor100Concursos <= -LIMITE_TENDENCIA_PERCENTUAL) {
-			return "Decrescente";
-		}
-		return "Estável";
 	}
 }

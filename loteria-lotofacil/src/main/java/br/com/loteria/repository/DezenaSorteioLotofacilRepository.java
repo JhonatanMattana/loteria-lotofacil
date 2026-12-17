@@ -6,7 +6,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 
-import br.com.loteria.entidade.DezenaSorteioLotofacil;
+import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.enums.FiltroGanhadoresPremioPrincipalEnum;
 import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.repository.local.DezenaSorteioLotofacilRepositoryLocal;
@@ -21,14 +21,16 @@ public class DezenaSorteioLotofacilRepository implements DezenaSorteioLotofacilR
 	private EntityManager entityManager;
 
 	@Override
-	public List<DezenaSorteioLotofacil> buscarDezenas(Short numeroConcurso, Short numeroConcursoDe,
+	public List<DezenaSorteioLotofacilDTO> buscarDezenas(Short numeroConcurso, Short numeroConcursoDe,
 			Short numeroConcursoAte, Boolean teveGanhadorPremioPrincipal,
 			FiltroGanhadoresPremioPrincipalEnum filtroGanhadoresPremioPrincipal,
 			OrdenacaoDezenaLotofacilEnum ordenacao) {
 		StringBuilder jpql = new StringBuilder(
-				" SELECT d FROM DezenaSorteioLotofacil d " +
-				" JOIN FETCH d.sorteioLotofacil s " +
-				" JOIN FETCH s.concursoLotofacil c " +
+				" SELECT new br.com.loteria.dto.DezenaSorteioLotofacilDTO(" +
+				"c.numero, d.dezena, d.id, d.ordem, d.dataSorteio, c.teveGanhadorPremioPrincipal, c.acumulado)" +
+				" FROM DezenaSorteioLotofacil d " +
+				" JOIN d.sorteioLotofacil s " +
+				" JOIN s.concursoLotofacil c " +
 				" WHERE 1 = 1 ");
 
 		if (numeroConcurso != null) {
@@ -50,7 +52,7 @@ public class DezenaSorteioLotofacilRepository implements DezenaSorteioLotofacilR
 
 		jpql.append("ORDER BY ").append(ordenacao.getOrderBy());
 
-		TypedQuery<DezenaSorteioLotofacil> query = entityManager.createQuery(jpql.toString(), DezenaSorteioLotofacil.class);
+		TypedQuery<DezenaSorteioLotofacilDTO> query = entityManager.createQuery(jpql.toString(), DezenaSorteioLotofacilDTO.class);
 		
         if (numeroConcurso != null) {
 			query.setParameter("numeroConcurso", numeroConcurso);
@@ -64,5 +66,15 @@ public class DezenaSorteioLotofacilRepository implements DezenaSorteioLotofacilR
 		}
 
 		return query.getResultList();
+	}
+
+	@Override
+	public List<DezenaSorteioLotofacilDTO> buscarParaAnalise(Short inicio, Short fim) {
+		return entityManager.createQuery("""
+				select new br.com.loteria.dto.DezenaSorteioLotofacilDTO(c.numero, d.dezena)
+				from DezenaSorteioLotofacil d join d.sorteioLotofacil s join s.concursoLotofacil c
+				where c.numero between :inicio and :fim order by c.numero, d.dezena
+				""", DezenaSorteioLotofacilDTO.class)
+				.setParameter("inicio", inicio).setParameter("fim", fim).getResultList();
 	}
 }

@@ -22,6 +22,8 @@ public class AgrupamentoPadroesLotofacilServiceTest {
 		AgrupamentoPadroesLotofacilDTO resultado = service.agrupar(1, 60, 2);
 
 		assertEquals(60, resultado.getTotalConcursos());
+		assertTrue(resultado.getQualidade().silhueta() >= -1 && resultado.getQualidade().silhueta() <= 1);
+		assertTrue(resultado.getQualidade().estabilidade() >= 0 && resultado.getQualidade().estabilidade() <= 1);
 		assertEquals(2, resultado.getClusters().size());
 		assertEquals(60, resultado.getClusters().stream()
 				.mapToInt(AgrupamentoPadroesLotofacilDTO.ClusterDTO::getTotalConcursos).sum());

@@ -22,6 +22,15 @@ public class DezenaSorteioLotofacilEndPoint {
 		this.service = service;
 	}
 
+	@GetMapping("/historico-compacto")
+	public java.util.Map<Short, List<Byte>> historicoCompacto(@RequestParam Short inicio, @RequestParam Short fim) {
+		var porConcurso = new java.util.TreeMap<Short, List<Byte>>();
+		for (var item : service.buscarParaAnalise(inicio, fim)) {
+			porConcurso.computeIfAbsent(item.getNumeroConcurso(), n -> new java.util.ArrayList<>()).add(item.getDezena());
+		}
+		return porConcurso;
+	}
+
 	@GetMapping("/buscar-dezenas-ordem-sorteio")
 	public ResponseEntity<List<DezenaSorteioLotofacilDTO>> ordemSorteio(
 			@RequestParam(required = false) Short numeroConcurso,

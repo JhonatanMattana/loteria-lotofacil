@@ -11,7 +11,6 @@ import java.util.stream.IntStream;
 
 import br.com.loteria.dto.DezenaSorteioLotofacilDTO;
 import br.com.loteria.enums.HttpErrorStatusEnum;
-import br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum;
 import br.com.loteria.exception.LoteriaException;
 import br.com.loteria.ia.dto.AnaliseEstatisticaLotofacilDTO;
 import br.com.loteria.ia.dto.AnaliseEstatisticaLotofacilDTO.FrequenciaDezenaDTO;
@@ -41,9 +40,7 @@ public class AnaliseEstatisticaLotofacilService implements AnaliseEstatisticaLot
 	@Override
 	public AnaliseEstatisticaLotofacilDTO analisar(Integer concursoDe, Integer concursoAte) {
 		validarPeriodo(concursoDe, concursoAte);
-		List<DezenaSorteioLotofacilDTO> dezenas = dezenasService.buscarDezenas(null,
-				concursoDe.shortValue(), concursoAte.shortValue(), null, null,
-				OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
+		List<DezenaSorteioLotofacilDTO> dezenas = dezenasService.buscarParaAnalise(concursoDe.shortValue(), concursoAte.shortValue());
 		return calcularEstatisticas(concursoDe, concursoAte, dezenas);
 	}
 
@@ -147,17 +144,20 @@ public class AnaliseEstatisticaLotofacilService implements AnaliseEstatisticaLot
 		resultado.setExemplosConcursosAusentes(exemplosAusentes);
 
 		BinomialDistribution distribuicao = new BinomialDistribution(totalConcursos, PROBABILIDADE_TEORICA);
+		var ausencias = new BinomialDistribution(totalConcursos, 1 - PROBABILIDADE_TEORICA);
+		int inferior = (int) distribuicao.quantile(0.025);
+		int superior = (int) distribuicao.quantile(0.975);
 		List<FrequenciaDezenaDTO> frequencias = IntStream.rangeClosed(1, TOTAL_DEZENAS)
-				.mapToObj(dezena -> calcularFrequencia(dezena, ocorrencias[dezena - 1], totalConcursos, distribuicao))
+				.mapToObj(dezena -> calcularFrequencia(dezena, ocorrencias[dezena - 1], totalConcursos, distribuicao, ausencias, inferior, superior))
 				.collect(Collectors.toList());
 		resultado.setFrequenciaDezenas(frequencias);
 		return resultado;
 	}
 
 	private FrequenciaDezenaDTO calcularFrequencia(int dezena, int ocorrencias, int totalConcursos,
-			BinomialDistribution distribuicao) {
+			BinomialDistribution distribuicao, BinomialDistribution ausencias, int inferior, int superior) {
 		double caudaInferior = distribuicao.cdf(ocorrencias);
-		double caudaSuperior = 1 - distribuicao.cdf(ocorrencias - 1);
+		double caudaSuperior = ausencias.cdf(totalConcursos - ocorrencias);
 		double pValorBilateral = Math.min(1, 2 * Math.min(caudaInferior, caudaSuperior));
 
 		FrequenciaDezenaDTO resultado = new FrequenciaDezenaDTO();
@@ -165,8 +165,8 @@ public class AnaliseEstatisticaLotofacilService implements AnaliseEstatisticaLot
 		resultado.setOcorrencias(ocorrencias);
 		resultado.setPercentualObservado((double) ocorrencias / totalConcursos * 100);
 		resultado.setOcorrenciasEsperadas(totalConcursos * PROBABILIDADE_TEORICA);
-		resultado.setLimiteInferior95((int) distribuicao.quantile(0.025));
-		resultado.setLimiteSuperior95((int) distribuicao.quantile(0.975));
+		resultado.setLimiteInferior95(inferior);
+		resultado.setLimiteSuperior95(superior);
 		resultado.setDesvioPadronizado((ocorrencias - totalConcursos * PROBABILIDADE_TEORICA)
 				/ Math.sqrt(totalConcursos * PROBABILIDADE_TEORICA * (1 - PROBABILIDADE_TEORICA)));
 		resultado.setPValorAjustado(Math.min(1, pValorBilateral * TOTAL_DEZENAS));

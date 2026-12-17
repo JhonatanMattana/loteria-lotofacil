@@ -67,6 +67,12 @@ public class RegressaoTendenciasLotofacilDTO {
 		private double variacaoPor100Concursos;
 		private double rQuadrado;
 		private String classificacao;
+		private double limiteInferior;
+		private double limiteSuperior;
+		public double getLimiteInferior() { return limiteInferior; }
+		public double getLimiteSuperior() { return limiteSuperior; }
+		public void setLimiteInferior(double valor) { limiteInferior = valor; }
+		public void setLimiteSuperior(double valor) { limiteSuperior = valor; }
 
 		public int getDezena() {
 			return dezena;

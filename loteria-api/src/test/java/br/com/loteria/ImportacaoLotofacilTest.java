@@ -52,6 +52,16 @@ class ImportacaoLotofacilTest {
     }
 
     @Test
+    void reutilizaPreviaUmaVezSemNovaConsultaExterna() {
+        responder(withSuccess(VALIDO, MediaType.APPLICATION_JSON));
+        var previa = servico.porNumeroConcurso(42, "lotofacil").getPreviaId();
+        assertThrows(LoteriaException.class, () -> servico.salvarResultado((short) 43, "lotofacil", previa));
+        servico.salvarResultado((short) 42, "lotofacil", previa);
+        assertThrows(LoteriaException.class, () -> servico.salvarResultado((short) 42, "lotofacil", previa));
+        verify(repo).salvarConcurso(any());
+    }
+
+    @Test
     void preservaOrdemEDataDaCaixa() {
         responder(withSuccess(VALIDO, MediaType.APPLICATION_JSON));
         servico.salvarResultado((short) 42, "LOTOFACIL");
