@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import br.com.loteria.ia.dto.AnaliseEstatisticaLotofacilDTO.FrequenciaDezenaDTO;
+import br.com.loteria.ia.dto.TreinamentoAvaliacaoLotofacilDTO;
+import br.com.loteria.ia.service.ModelosExecucoesLotofacilService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +32,9 @@ class LoteriaApplicationTest {
 
 	@Autowired
 	private ObjectMapper objectMapper;
+
+	@Autowired
+	private ModelosExecucoesLotofacilService modelosExecucoesService;
 
 	@Test
 	void serializaPValorAjustadoComNomeEsperadoPeloFrontend() {
@@ -74,7 +79,9 @@ class LoteriaApplicationTest {
 				HttpMethod.GET, request, String.class);
 		ResponseEntity<String> respostaTreinamentoAvaliacao = restTemplate.exchange(
 				"/api/ia/treinamento-avaliacao-lotofacil?concursoDe=1&concursoAte=120",
-				HttpMethod.GET, request, String.class);
+				HttpMethod.POST, request, String.class);
+		ResponseEntity<String> respostaModelosExecucoes = restTemplate.exchange(
+				"/api/ia/modelos-execucoes-lotofacil", HttpMethod.GET, request, String.class);
 		ResponseEntity<String> respostaUltimoConcurso = restTemplate.exchange(
 				"/api/sorteio-lotofacil/buscar-ultimo-sorteio", HttpMethod.GET, request, String.class);
 
@@ -82,6 +89,26 @@ class LoteriaApplicationTest {
 		assertEquals(HttpStatus.UNAUTHORIZED, respostaClassificacao.getStatusCode());
 		assertEquals(HttpStatus.UNAUTHORIZED, respostaAgrupamento.getStatusCode());
 		assertEquals(HttpStatus.UNAUTHORIZED, respostaTreinamentoAvaliacao.getStatusCode());
+		assertEquals(HttpStatus.UNAUTHORIZED, respostaModelosExecucoes.getStatusCode());
 		assertEquals(HttpStatus.NOT_FOUND, respostaUltimoConcurso.getStatusCode());
+	}
+
+	@Test
+	void salvaHistoricoDeExecucaoSeparadoPorUsuario() {
+		TreinamentoAvaliacaoLotofacilDTO avaliacao = new TreinamentoAvaliacaoLotofacilDTO();
+		avaliacao.setConcursoDe(100);
+		avaliacao.setConcursoAte(219);
+		avaliacao.setTotalConcursos(120);
+		avaliacao.setConcursosTreino(49);
+		avaliacao.setConcursosTeste(21);
+
+		modelosExecucoesService.registrar("usuario-historico-teste", avaliacao);
+
+		var historicoUsuario = modelosExecucoesService.consultar("usuario-historico-teste");
+		var historicoOutroUsuario = modelosExecucoesService.consultar("outro-usuario-historico-teste");
+		assertEquals(2, historicoUsuario.getModelos().size());
+		assertEquals(1, historicoUsuario.getExecucoes().size());
+		assertEquals(100, historicoUsuario.getExecucoes().get(0).getAvaliacao().getConcursoDe());
+		assertTrue(historicoOutroUsuario.getExecucoes().isEmpty());
 	}
 }
