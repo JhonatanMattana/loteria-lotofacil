@@ -34,8 +34,7 @@ public class SecurityConfig {
 						.requestMatchers("/api/usuario", "/api/usuario/**").hasRole("ADMIN")
 						.requestMatchers("/api/baixar-resultado/**").hasAnyRole("ADMIN", "IMPORTADOR")
 						.requestMatchers("/api/ia/treinamento-avaliacao-lotofacil",
-								"/api/ia/treinamento-avaliacao-lotofacil/**",
-								"/api/ia/classificacao-lotofacil").hasAnyRole("ADMIN", "TREINADOR")
+								"/api/ia/treinamento-avaliacao-lotofacil/**").hasAnyRole("ADMIN", "TREINADOR")
 						.anyRequest().authenticated())
 				.exceptionHandling(exceptions -> exceptions
 						.accessDeniedHandler((request, response, e) -> {

@@ -18,6 +18,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
 		"spring.datasource.url=jdbc:h2:mem:loteria;MODE=MySQL;DB_CLOSE_DELAY=-1",
 		"spring.datasource.driver-class-name=org.h2.Driver",
@@ -63,6 +64,26 @@ class LoteriaApplicationTest {
 				br.com.loteria.enums.OrdenacaoDezenaLotofacilEnum.ASCENDENTE);
 		assertEquals(750, pagina.size());
 		assertEquals(4, estatisticas.getPrepareStatementCount());
+	}
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void leitorAutenticadoPodeClassificarDezenas(@Autowired org.springframework.test.web.servlet.MockMvc mvc) throws Exception {
+		var usuario = new br.com.loteria.security.entidade.Usuario();
+		usuario.setUsuario("leitor");
+		org.mockito.Mockito.when(autenticacao.validarToken("leitor")).thenReturn(usuario);
+		jdbc.update("INSERT INTO CONCURSOLOTOFACIL (ID,NUMERO,MODALIDADE,ACUMULADO) SELECT X,X,'LOTOFACIL',FALSE FROM SYSTEM_RANGE(3357,3856)");
+		jdbc.update("INSERT INTO SORTEIOLOTOFACIL (ID,NUMERO,MODALIDADE,ID_CONCURSOLOTOFACIL) SELECT X,X,'LOTOFACIL',X FROM SYSTEM_RANGE(3357,3856)");
+		jdbc.update("INSERT INTO DEZENASORTEIOLOTOFACIL (ID_SORTEIOLOTOFACIL,DEZENA,ORDEM) SELECT s.id,MOD(s.id+d.X,25)+1,d.X FROM SORTEIOLOTOFACIL s CROSS JOIN SYSTEM_RANGE(1,15) d");
+
+		var resposta = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+				.get("/api/ia/classificacao-lotofacil?concursoDe=3357&concursoAte=3856")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer leitor"))
+				.andReturn().getResponse();
+		assertEquals(200, resposta.getStatus());
+		var resultado = objectMapper.readTree(resposta.getContentAsByteArray());
+		assertEquals(3857, resultado.get("proximoConcurso").asInt());
+		assertEquals(25, resultado.get("classificacoes").size());
 	}
 
 	@Test
